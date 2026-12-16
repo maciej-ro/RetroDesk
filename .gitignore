@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+build/
+sim/retrodesk_sim
+sim/shots/
+tools/.venv/
+sim/obj/
+website/firmware/

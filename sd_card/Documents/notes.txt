@@ -1,0 +1,4 @@
+RetroDesk notes
+
+This is a text file on the SD card. Files opens it in the viewer.
+Polish letters: zażółć gęślą jaźń.

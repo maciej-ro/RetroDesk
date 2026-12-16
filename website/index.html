@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroDesk – retro pulpit dla ESP32-C6 z ekranem AMOLED</title>
+<meta name="description" content="RetroDesk to retro system z oknami, menu Start i myszą Bluetooth dla płytki Waveshare ESP32-C6-Touch-AMOLED-2.16. Pliki, Wi-Fi, przeglądarka, Paint, gry, dźwięk i własny język VScript.">
+<meta property="og:title" content="RetroDesk">
+<meta property="og:description" content="Retro pulpit z oknami i myszą Bluetooth na ESP32-C6 z ekranem 2,16″.">
+<meta property="og:image" content="assets/shots/c6_26_desktop_all.png">
+<link rel="icon" href="assets/icons/logo.png">
+<link rel="preload" href="assets/fonts/VT323.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<a class="skip" href="#instalacja">Przejdź do instalacji</a>
+
+<main>
+  <!-- ===== Hero: the desktop itself ===== -->
+  <header class="hero">
+    <div class="hero-text">
+      <h1>RetroDesk</h1>
+      <p class="lead">Pulpit z oknami, menu Start i myszą Bluetooth – na płytce ESP32-C6 z ekranem AMOLED 2,16″.</p>
+      <p class="sub">Przeglądasz kartę SD, łączysz się z Wi-Fi, czytasz strony, oglądasz zdjęcia, malujesz, liczysz w arkuszu i grasz. Wszystko w małym okienkowym systemie napisanym od zera, z własnym menedżerem okien.</p>
+      <div class="actions">
+        <a class="btn btn-default" href="#instalacja">Zainstaluj z przeglądarki</a>
+        <a class="btn" href="https://github.com/maciej-ro/RetroDesk">Kod na GitHubie</a>
+      </div>
+      <p class="version">Wersja 0.4.0, licencja MIT</p>
+    </div>
+
+    <figure class="device" aria-label="Płytka z działającym RetroDesk">
+      <div class="bezel">
+        <div class="screen" id="screen">
+          <div class="boot" id="boot" aria-hidden="true">
+            <div class="boot-logo"><img src="assets/icons/logo.png" alt="" width="48" height="48"><div><b>RetroDesk</b><span>retro desktop</span></div></div>
+            <ol class="boot-log" id="bootlog"></ol>
+            <div class="boot-bar"><i id="bootbar"></i></div>
+          </div>
+          <img class="shot" id="shotA" alt="" width="480" height="480">
+          <img class="shot" id="shotB" alt="" width="480" height="480">
+        </div>
+      </div>
+      <figcaption id="caption">Ekran startowy</figcaption>
+    </figure>
+  </header>
+
+  <!-- ===== Apps ===== -->
+  <section class="win" id="aplikacje" aria-labelledby="t-apps">
+    <div class="titlebar"><img src="assets/icons/computer.png" alt="" width="24" height="24"><h2 id="t-apps">Aplikacje</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+    <div class="win-body">
+      <p class="intro">Tak jak w menu Start: aplikacje są podzielone na cztery grupy. Każda działa w swoim oknie, które można przesuwać, minimalizować i zamykać – także środkowym przyciskiem myszy.</p>
+      <div class="groups">
+        <div class="group">
+          <h3><img src="assets/icons/folder.png" alt="" width="24" height="24">Utilities</h3>
+          <ul class="apps">
+            <li><img src="assets/icons/folder.png" alt="" width="48" height="48"><div><b>Files</b><span>Menedżer karty SD: kopiowanie w tle, zmiana nazw, usuwanie, nowe foldery, menu pod prawym przyciskiem.</span></div></li>
+            <li><img src="assets/icons/globe.png" alt="" width="48" height="48"><div><b>Web</b><span>Lekka przeglądarka tekstowa: HTTP i HTTPS, klikalne linki, wyszukiwanie w DuckDuckGo Lite, upraszczanie ciężkich stron.</span></div></li>
+            <li><img src="assets/icons/text.png" alt="" width="48" height="48"><div><b>Text Edit</b><span>Edytor plików tekstowych z klawiaturą ekranową i polskimi znakami.</span></div></li>
+            <li><img src="assets/icons/sheet.png" alt="" width="48" height="48"><div><b>Sheet</b><span>Arkusz z formułami (<code>=B2*C2</code>, <code>SUM</code>, <code>AVG</code>…) i zapisem do CSV.</span></div></li>
+            <li><img src="assets/icons/calc.png" alt="" width="48" height="48"><div><b>Calculator</b><span>Cztery działania, procenty i zmiana znaku.</span></div></li>
+            <li><img src="assets/icons/script.png" alt="" width="48" height="48"><div><b>VScript</b><span>Własny język do pisania małych programów z oknami, przyciskami i dźwiękiem.</span></div></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><img src="assets/icons/image.png" alt="" width="24" height="24">Media</h3>
+          <ul class="apps">
+            <li><img src="assets/icons/image.png" alt="" width="48" height="48"><div><b>Pictures</b><span>Zdjęcia JPEG, PNG i BMP z karty, pełny ekran i pokaz slajdów.</span></div></li>
+            <li><img src="assets/icons/paint.png" alt="" width="48" height="48"><div><b>Paint</b><span>Ołówek, pędzel, kształty, wypełnianie, cofanie i 16 kolorów. Zapis do BMP.</span></div></li>
+            <li class="soon"><img src="assets/icons/music.png" alt="" width="48" height="48"><div><b>Music</b><span>Odtwarzacz MP3 z karty – w następnej wersji.</span></div></li>
+            <li class="soon"><img src="assets/icons/radio.png" alt="" width="48" height="48"><div><b>Internet Radio</b><span>Stacje internetowe – w następnej wersji.</span></div></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><img src="assets/icons/games.png" alt="" width="24" height="24">Games</h3>
+          <ul class="apps">
+            <li><img src="assets/icons/mine.png" alt="" width="48" height="48"><div><b>Minesweeper</b><span>Saper: lewy przycisk odkrywa, prawy stawia flagę.</span></div></li>
+            <li><img src="assets/icons/breakout.png" alt="" width="48" height="48"><div><b>Breakout</b><span>Paletka, piłka i ściana cegieł. Po zbiciu wszystkich – następny poziom.</span></div></li>
+            <li><img src="assets/icons/shooter.png" alt="" width="48" height="48"><div><b>Star Shooter</b><span>Strzelanka w kosmosie sterowana myszą lub palcem.</span></div></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><img src="assets/icons/gear.png" alt="" width="24" height="24">System</h3>
+          <ul class="apps">
+            <li><img src="assets/icons/gear.png" alt="" width="48" height="48"><div><b>Settings</b><span>Motyw (Retro, Modern, własne kolory), jasność, głośność, dźwięki pulpitu, prędkość kursora.</span></div></li>
+            <li><img src="assets/icons/wifi.png" alt="" width="48" height="48"><div><b>Wi-Fi</b><span>Lista sieci, hasło z klawiatury ekranowej, zegar ustawiany z internetu.</span></div></li>
+            <li><img src="assets/icons/computer.png" alt="" width="48" height="48"><div><b>System</b><span>Procesor, pamięć, temperatura, bateria, karta SD i mysz.</span></div></li>
+            <li><img src="assets/icons/saver.png" alt="" width="48" height="48"><div><b>Screen Saver</b><span>Gwiazdy, Matrix albo wirujące logo po chwili bezczynności.</span></div></li>
+            <li><img src="assets/icons/startup.png" alt="" width="48" height="48"><div><b>Startup</b><span>Aplikacje, które same otwierają się po włączeniu.</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Screenshots ===== -->
+  <section class="win" id="zrzuty" aria-labelledby="t-shots">
+    <div class="titlebar"><img src="assets/icons/image.png" alt="" width="24" height="24"><h2 id="t-shots">Zrzuty ekranu</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+    <div class="win-body">
+      <p class="intro">Obrazy 480 × 480 z symulatora, który uruchamia na komputerze ten sam kod co płytka. Kliknij, żeby powiększyć.</p>
+      <ul class="gallery" id="gallery">
+        <li><button type="button" data-full="assets/shots/c6_26_desktop_all.png"><img src="assets/shots/c6_26_desktop_all.png" alt="Pulpit z ikonami aplikacji" loading="lazy" width="480" height="480"><span>Pulpit</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_05_start_menu.png"><img src="assets/shots/c6_05_start_menu.png" alt="Otwarte menu Start z grupami aplikacji" loading="lazy" width="480" height="480"><span>Menu Start</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_10_files.png"><img src="assets/shots/c6_10_files.png" alt="Menedżer plików z folderami na karcie SD" loading="lazy" width="480" height="480"><span>Files</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_25_browser_page.png"><img src="assets/shots/c6_25_browser_page.png" alt="Przeglądarka Web ze stroną o ESP32" loading="lazy" width="480" height="480"><span>Web</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_28_pictures_jpeg.png"><img src="assets/shots/c6_28_pictures_jpeg.png" alt="Pictures ze zdjęciem zachodu słońca" loading="lazy" width="480" height="480"><span>Pictures</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_16b_paint_drawn.png"><img src="assets/shots/c6_16b_paint_drawn.png" alt="Paint z narzędziami i paletą kolorów" loading="lazy" width="480" height="480"><span>Paint</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_17_sheet.png"><img src="assets/shots/c6_17_sheet.png" alt="Arkusz z kosztami i sumą" loading="lazy" width="480" height="480"><span>Sheet</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_19_breakout.png"><img src="assets/shots/c6_19_breakout.png" alt="Gra Breakout z kolorowymi cegłami" loading="lazy" width="480" height="480"><span>Breakout</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_20_shooter.png"><img src="assets/shots/c6_20_shooter.png" alt="Gra Star Shooter" loading="lazy" width="480" height="480"><span>Star Shooter</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_18_minesweeper.png"><img src="assets/shots/c6_18_minesweeper.png" alt="Saper" loading="lazy" width="480" height="480"><span>Minesweeper</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_14_wifi_connected.png"><img src="assets/shots/c6_14_wifi_connected.png" alt="Lista sieci Wi-Fi z siłą sygnału" loading="lazy" width="480" height="480"><span>Wi-Fi</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_07_settings.png"><img src="assets/shots/c6_07_settings.png" alt="Ustawienia motywu, jasności i dźwięku" loading="lazy" width="480" height="480"><span>Settings</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_12_rename_keyboard.png"><img src="assets/shots/c6_12_rename_keyboard.png" alt="Klawiatura ekranowa przy zmianie nazwy pliku" loading="lazy" width="480" height="480"><span>Klawiatura ekranowa</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_27_starfield.png"><img src="assets/shots/c6_27_starfield.png" alt="Wygaszacz ekranu z gwiazdami" loading="lazy" width="480" height="480"><span>Wygaszacz</span></button></li>
+        <li><button type="button" data-full="assets/shots/modern_07_settings.png"><img src="assets/shots/modern_07_settings.png" alt="Ustawienia w ciemnym motywie Modern na ekranie 600 × 450" loading="lazy" width="600" height="450"><span>Motyw Modern (S3)</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_01_boot.png"><img src="assets/shots/c6_01_boot.png" alt="Ekran startowy z listą uruchamianych części" loading="lazy" width="480" height="480"><span>Ekran startowy</span></button></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="pair">
+    <!-- ===== Sounds ===== -->
+    <section class="win" id="dzwieki" aria-labelledby="t-snd">
+      <div class="titlebar"><img src="assets/icons/music.png" alt="" width="24" height="24"><h2 id="t-snd">Dźwięki</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+      <div class="win-body">
+        <p class="intro">Płytka ma głośnik. RetroDesk gra na nim jak 8-bitowa konsola: cztery głosy, fale prostokątne, trójkątne i szum. Posłuchaj – to te same próbki, które generuje płytka.</p>
+        <h3 class="sub-h">Pulpit</h3>
+        <div class="sounds" data-group="desk">
+          <button type="button" class="btn" data-snd="startup">Start systemu</button>
+          <button type="button" class="btn" data-snd="open">Otwarcie okna</button>
+          <button type="button" class="btn" data-snd="close">Zamknięcie</button>
+          <button type="button" class="btn" data-snd="minimize">Minimalizacja</button>
+          <button type="button" class="btn" data-snd="menu">Menu</button>
+          <button type="button" class="btn" data-snd="notify">Komunikat</button>
+          <button type="button" class="btn" data-snd="error">Błąd</button>
+          <button type="button" class="btn" data-snd="key">Klawisz</button>
+          <button type="button" class="btn" data-snd="trash">Kosz</button>
+        </div>
+        <h3 class="sub-h">Gry</h3>
+        <div class="sounds">
+          <button type="button" class="btn" data-snd="bounce">Odbicie</button>
+          <button type="button" class="btn" data-snd="brick">Cegła</button>
+          <button type="button" class="btn" data-snd="shoot">Strzał</button>
+          <button type="button" class="btn" data-snd="explode">Wybuch</button>
+          <button type="button" class="btn" data-snd="hit">Trafienie</button>
+          <button type="button" class="btn" data-snd="reveal">Odkryte pole</button>
+          <button type="button" class="btn" data-snd="flag">Flaga</button>
+          <button type="button" class="btn" data-snd="boom">Mina</button>
+          <button type="button" class="btn" data-snd="lose">Strata życia</button>
+          <button type="button" class="btn" data-snd="win">Wygrana</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VScript ===== -->
+    <section class="win" id="vscript" aria-labelledby="t-vs">
+      <div class="titlebar"><img src="assets/icons/script.png" alt="" width="24" height="24"><h2 id="t-vs">VScript – hello.vs</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+      <div class="win-body">
+        <p class="intro">Mały język do własnych programów. Pliki <code>.vs</code> leżą na karcie w folderze <code>Scripts</code>, a VScript uruchamia je w oknie.</p>
+<pre class="code" tabindex="0"><code><span class="c"># Kliknij w okno albo w przycisk</span>
+window "Hello", 260, 160
+clicks = 0
+
+func onClick(x, y)
+  clicks = clicks + 1
+  beep 500 + clicks * 40, 60
+  disc x, y, 4, cyan
+  fill 20, 46, 200, 26, black
+  text 20, 50, "Clicks: " + str(clicks), white
+end
+
+func reset()
+  sound "win"
+  clicks = 0
+end
+
+button "Reset", 20, 100, 90, 32, reset</code></pre>
+        <p class="note">Jest też <code>if / elif / else</code>, pętle <code>while</code> i <code>for</code>, funkcje, timer i rysowanie: linie, prostokąty, koła i tekst. Pełny opis w README.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Install ===== -->
+  <section class="win" id="instalacja" aria-labelledby="t-inst">
+    <div class="titlebar"><img src="assets/icons/startup.png" alt="" width="24" height="24"><h2 id="t-inst">Instalacja</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+    <div class="win-body install">
+      <ol class="steps">
+        <li>
+          <h3>Podłącz płytkę kablem USB-C</h3>
+          <p>RetroDesk zastąpi program, który jest teraz na płytce. Pliki na karcie SD zostają.</p>
+        </li>
+        <li>
+          <h3>Kliknij „Zainstaluj RetroDesk” i wybierz port</h3>
+          <p>Strona sama rozpozna płytkę: ESP32-C6 2.16 albo ESP32-S3 2.41. Działa w Chrome i Edge na komputerze.</p>
+          <esp-web-install-button manifest="manifest.json">
+            <button slot="activate" type="button" class="btn btn-default btn-big">Zainstaluj RetroDesk</button>
+            <p slot="unsupported" class="warn">Ta przeglądarka nie potrafi wgrywać programu przez USB. Otwórz stronę w Chrome lub Edge na komputerze albo użyj <code>tools\flash_firmware.bat</code> z repozytorium.</p>
+            <p slot="not-allowed" class="warn">Wgrywanie przez USB wymaga bezpiecznego połączenia (https).</p>
+          </esp-web-install-button>
+          <p class="note">Płytka nie odpowiada? Przytrzymaj BOOT, naciśnij RESET, puść BOOT i spróbuj jeszcze raz.</p>
+        </li>
+        <li>
+          <h3>Skopiuj przykładowe pliki na kartę (niekoniecznie)</h3>
+          <p>Folder <code>sd_card</code> z repozytorium ma skrypty VScript, obrazki i arkusz. Skopiuj jego zawartość na kartę microSD (FAT32).</p>
+        </li>
+        <li>
+          <h3>Połącz mysz Bluetooth</h3>
+          <p>Włącz w myszy tryb parowania. RetroDesk szuka jej cały czas i zapamiętuje po pierwszym połączeniu. Potrzebna jest mysz <b>Bluetooth LE</b>, np. Logitech M240 lub Pebble M350s. Bez myszy działa dotyk.</p>
+        </li>
+      </ol>
+      <aside class="manual">
+        <h3>Inne sposoby</h3>
+        <p><b>Windows:</b> pobierz repozytorium i uruchom <code>tools\flash_firmware.bat</code> (dla S3: <code>flash_firmware.bat s3</code>).</p>
+        <p><b>esptool:</b></p>
+        <pre class="cmd" tabindex="0"><code>esptool --chip esp32c6 write-flash 0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 RetroDesk.bin</code></pre>
+        <p><b>Pliki:</b> <a href="firmware/RetroDesk.bin">RetroDesk.bin</a>, <a href="firmware/bootloader.bin">bootloader.bin</a>, <a href="firmware/partitions.bin">partitions.bin</a>, <a href="firmware/boot_app0.bin">boot_app0.bin</a> (ESP32-C6). Wersja S3: <a href="firmware/esp32s3_amoled241/RetroDesk.bin">RetroDesk.bin</a>.</p>
+        <p><b>Arduino IDE:</b> płytka esp32 3.x, biblioteki NimBLE-Arduino, XPowersLib (C6) i GFX Library for Arduino (S3). Ustawienia w README.</p>
+      </aside>
+    </div>
+  </section>
+
+  <div class="pair">
+    <!-- ===== Hardware ===== -->
+    <section class="win" id="sprzet" aria-labelledby="t-hw">
+      <div class="titlebar"><img src="assets/icons/computer.png" alt="" width="24" height="24"><h2 id="t-hw">Sprzęt</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+      <div class="win-body">
+        <div class="table-wrap" tabindex="0">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">ESP32-C6-Touch-AMOLED-2.16</th><th scope="col">ESP32-S3-Touch-AMOLED-2.41</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Ekran</th><td>AMOLED 480 × 480</td><td>AMOLED 600 × 450</td></tr>
+            <tr><th scope="row">Procesor</th><td>1 rdzeń RISC-V, 160 MHz</td><td>2 rdzenie, 240 MHz</td></tr>
+            <tr><th scope="row">Pamięć</th><td>512 KB, bez PSRAM</td><td>8 MB PSRAM</td></tr>
+            <tr><th scope="row">Dotyk</th><td>CST9220</td><td>FT6336</td></tr>
+            <tr><th scope="row">Dźwięk</th><td>ES8311 i głośnik</td><td>na razie brak</td></tr>
+            <tr><th scope="row">Rola</th><td>główna płytka</td><td>druga obsługiwana</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">C6 nie ma pamięci na cały obraz ekranu, więc RetroDesk rysuje każdą zmianę paskami po 24 linie, a okno przesuwa się jako kropkowana ramka – jak w starych systemach.</p>
+      </div>
+    </section>
+
+    <!-- ===== Roadmap ===== -->
+    <section class="win" id="plan" aria-labelledby="t-plan">
+      <div class="titlebar"><img src="assets/icons/refresh.png" alt="" width="24" height="24"><h2 id="t-plan">Plan</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+      <div class="win-body">
+        <ol class="roadmap">
+          <li class="done"><b>0.1</b> Pulpit, okna, menu Start, mysz Bluetooth, motywy, Calculator, System, Settings</li>
+          <li class="done"><b>0.2</b> Files, Wi-Fi, klawiatura ekranowa, okna dialogowe</li>
+          <li class="done"><b>0.3</b> Web, Text Edit, Paint, Sheet, gry, VScript, wygaszacze, Startup</li>
+          <li class="done"><b>0.4</b> Pictures, dźwięki przez głośnik, poprawki przeglądarki</li>
+          <li><b>0.5</b> Music (MP3 z karty) i Internet Radio</li>
+          <li><b>0.6</b> Poprawki po testach, tapeta z karty, formularze w Web</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Help ===== -->
+  <section class="win" id="pomoc" aria-labelledby="t-help">
+    <div class="titlebar"><img src="assets/icons/about.png" alt="" width="24" height="24"><h2 id="t-help">Pomoc</h2><span class="tb-btns" aria-hidden="true"><i>_</i><i>×</i></span></div>
+    <div class="win-body faq">
+      <details>
+        <summary>Mysz się nie łączy</summary>
+        <p>Sprawdź, czy to mysz Bluetooth LE – ESP32-C6 nie obsługuje klasycznego Bluetootha. Włącz tryb parowania (zwykle dłuższe przytrzymanie przycisku Bluetooth). Ikona myszy w zasobniku miga, dopóki RetroDesk szuka. Żeby podłączyć inną mysz, użyj <i>Settings → Forget mouse</i>.</p>
+      </details>
+      <details>
+        <summary>Jak zamknąć okno bez krzyżyka?</summary>
+        <p>Środkowym przyciskiem myszy (kółkiem). W przeglądarce Web i w Files ten sam przycisk cofa.</p>
+      </details>
+      <details>
+        <summary>Płytka zrestartowała się sama</summary>
+        <p>Po takim restarcie ekran startowy pokazuje linię „Last reset” z przyczyną. Podłącz płytkę do komputera, otwórz Serial Monitor (115200) i zgłoś problem na GitHubie razem z logiem.</p>
+      </details>
+      <details>
+        <summary>Czemu podgląd zdjęcia w oknie ma duże piksele?</summary>
+        <p>Na C6 brakuje pamięci na zdjęcie w pełnej rozdzielczości w oknie. Kliknij <i>Full</i> – na pełnym ekranie zdjęcie jest ostre, bo trafia na wyświetlacz pasek po pasku.</p>
+      </details>
+      <details>
+        <summary>Jak wyłączyć dźwięki?</summary>
+        <p><i>Settings</i>: odznacz <i>Desktop sounds</i>, żeby wyciszyć pulpit, albo przesuń głośność na zero, żeby wyciszyć też gry.</p>
+      </details>
+      <details>
+        <summary>Czy mogę napisać własną aplikację?</summary>
+        <p>Tak. Najprościej w VScript, bez kompilowania. Aplikację w C++ dodajesz jako klasę z <code>onDraw</code> i <code>onMouse</code> i jedną linią w <code>registry.cpp</code> – przykład w README.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>RetroDesk, kod na licencji MIT: <a href="https://github.com/maciej-ro/RetroDesk">github.com/maciej-ro/RetroDesk</a></p>
+    <p>Fonty Inter i VT323 (SIL OFL), dekodery JPEGDEC i PNGdec Larry’ego Banka (Apache 2.0). Pomysł inspirowany V OS z volosprojects.net – RetroDesk to osobna implementacja napisana od zera.</p>
+  </footer>
+</main>
+
+<!-- ===== Taskbar ===== -->
+<nav class="taskbar" aria-label="Sekcje strony">
+  <button type="button" class="start" id="startBtn" aria-expanded="false" aria-controls="startMenu"><img src="assets/icons/logo.png" alt="" width="24" height="24">Start</button>
+  <div class="startmenu" id="startMenu" hidden>
+    <div class="sm-banner" aria-hidden="true">RetroDesk</div>
+    <ul>
+      <li><a href="#aplikacje"><img src="assets/icons/computer.png" alt="" width="24" height="24">Aplikacje</a></li>
+      <li><a href="#zrzuty"><img src="assets/icons/image.png" alt="" width="24" height="24">Zrzuty ekranu</a></li>
+      <li><a href="#dzwieki"><img src="assets/icons/music.png" alt="" width="24" height="24">Dźwięki</a></li>
+      <li><a href="#vscript"><img src="assets/icons/script.png" alt="" width="24" height="24">VScript</a></li>
+      <li><a href="#instalacja"><img src="assets/icons/startup.png" alt="" width="24" height="24">Instalacja</a></li>
+      <li><a href="#sprzet"><img src="assets/icons/computer.png" alt="" width="24" height="24">Sprzęt</a></li>
+      <li><a href="#plan"><img src="assets/icons/refresh.png" alt="" width="24" height="24">Plan</a></li>
+      <li><a href="#pomoc"><img src="assets/icons/about.png" alt="" width="24" height="24">Pomoc</a></li>
+      <li class="sep"><a href="https://github.com/maciej-ro/RetroDesk"><img src="assets/icons/folder.png" alt="" width="24" height="24">Kod na GitHubie</a></li>
+    </ul>
+  </div>
+  <a class="task" href="#instalacja"><img src="assets/icons/startup.png" alt="" width="24" height="24"><span>Instalacja</span></a>
+  <div class="tray"><img src="assets/icons/wifi.png" alt="" width="24" height="24"><img src="assets/icons/mouse.png" alt="" width="24" height="24"><time id="clock">12:00</time></div>
+</nav>
+
+<dialog id="viewer" aria-label="Powiększony zrzut ekranu">
+  <div class="titlebar"><img src="assets/icons/image.png" alt="" width="24" height="24"><span id="viewerTitle">Zrzut</span><button type="button" class="tb-close" id="viewerClose" aria-label="Zamknij">×</button></div>
+  <img id="viewerImg" alt="">
+</dialog>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
