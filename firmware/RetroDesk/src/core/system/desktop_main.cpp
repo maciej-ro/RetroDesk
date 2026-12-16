@@ -7,6 +7,8 @@
 #include "../ui/theme.h"
 #include "net.h"
 
+void alarm_poll();   // apps/alarm
+
 namespace desktop {
 
 static const uint32_t SWATCH[8] = {0x008080, 0x2F4F7F, 0x3A6B35, 0x6B2D5C, 0x8A4B20, 0x202020, 0x5A5A8A, 0xB08D57};
@@ -28,6 +30,7 @@ void loopOnce() {
     n++;
   }
   net::poll();
+  alarm_poll();   // the alarm clock rings even when its window is closed
   wm::tick(plat::millis());
   wm::render();
 }

@@ -10,6 +10,8 @@ enum Effect : uint8_t {
   S_STARTUP, S_CLICK, S_OPEN, S_CLOSE, S_MINIMIZE, S_ERROR, S_NOTIFY, S_KEY, S_TRASH, S_MENU,
   // games
   S_BOUNCE, S_BRICK, S_LOSE, S_WIN, S_SHOOT, S_EXPLODE, S_REVEAL, S_FLAG, S_BOOM, S_HIT,
+  // apps (always play, like game sounds)
+  S_TICK, S_TOCK, S_ALARM, S_TIMER, S_EAT, S_HAPPY, S_SAD, S_ROLL, S_GOAL,
   S_COUNT
 };
 enum Wave : uint8_t { SQUARE, TRIANGLE, SAW, NOISE, SINE };
@@ -30,6 +32,12 @@ int effectByName(const char *name);  // -1 if unknown
 // Returns false when everything is silent (the buffer is zeroed).
 static const int SAMPLE_RATE = 16000;
 bool render(int16_t *out, int frames);
+
+// Microphone (16 kHz mono). micStart() returns false when the board has none.
+bool micAvailable();
+bool micStart();
+int micRead(int16_t *mono, int maxSamples, int timeoutMs);   // samples read (blocks up to timeoutMs)
+void micStop();
 
 // Implemented by the board driver (drivers/audio) or the simulator.
 bool hwBegin();

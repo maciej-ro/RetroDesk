@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RetroDesk – a retro desktop for the ESP32-C6 with an AMOLED screen</title>
-<meta name="description" content="RetroDesk is a retro desktop with windows, a Start menu and a Bluetooth mouse for the Waveshare ESP32-C6-Touch-AMOLED-2.16 board. Files, Wi-Fi, a web browser, Paint, games, sound and its own VScript language.">
+<meta name="description" content="RetroDesk is a retro desktop with windows, a Start menu and a Bluetooth mouse for the Waveshare ESP32-C6-Touch-AMOLED-2.16 board. Files, Wi-Fi, a web browser, Paint, games, a sunrise alarm, a tuner, a virtual pet, sound and its own VScript language.">
 <meta property="og:title" content="RetroDesk">
 <meta property="og:description" content="A retro desktop with windows and a Bluetooth mouse on an ESP32-C6 with a 2.16″ screen.">
 <meta property="og:image" content="assets/shots/c6_26_desktop_all.png">
@@ -23,12 +23,12 @@
     <div class="hero-text">
       <h1>RetroDesk</h1>
       <p class="lead">A desktop with windows, a Start menu and a Bluetooth mouse – on an ESP32-C6 board with a 2.16″ AMOLED screen.</p>
-      <p class="sub">Browse the SD card, join Wi-Fi, read web pages, look at photos, paint, crunch numbers in a spreadsheet and play games. All in a small windowed system written from scratch, with its own window manager.</p>
+      <p class="sub">Browse the SD card, join Wi-Fi, read web pages, look at photos, paint, tune a guitar, wake up to a sunrise, raise a pixel pet and play games. All in a small windowed system written from scratch, with its own window manager.</p>
       <div class="actions">
         <a class="btn btn-default" href="#install">Install from your browser</a>
         <a class="btn" href="https://github.com/maciej-ro/RetroDesk">Code on GitHub</a>
       </div>
-      <p class="version">Version 0.4.0, MIT license</p>
+      <p class="version">Version 0.5.0, MIT license</p>
     </div>
 
     <figure class="device" aria-label="The board running RetroDesk">
@@ -60,6 +60,9 @@
             <li><img src="assets/icons/globe.png" alt="" width="48" height="48"><div><b>Web</b><span>A light text browser: HTTP and HTTPS, clickable links, DuckDuckGo Lite search, simplified heavy pages.</span></div></li>
             <li><img src="assets/icons/text.png" alt="" width="48" height="48"><div><b>Text Edit</b><span>An editor for text files with the on-screen keyboard.</span></div></li>
             <li><img src="assets/icons/sheet.png" alt="" width="48" height="48"><div><b>Sheet</b><span>A spreadsheet with formulas (<code>=B2*C2</code>, <code>SUM</code>, <code>AVG</code>…) that saves to CSV.</span></div></li>
+            <li><img src="assets/icons/tomato.png" alt="" width="48" height="48"><div><b>FlipTimer</b><span>A Pomodoro timer you control by turning the board: stand it on one edge to focus, on another for a break.</span></div></li>
+            <li><img src="assets/icons/alarm.png" alt="" width="48" height="48"><div><b>Alarm Clock</b><span>Wakes you with a sunrise: the screen slowly brightens from a night sky before the chime.</span></div></li>
+            <li><img src="assets/icons/level.png" alt="" width="48" height="48"><div><b>Level</b><span>A bubble level, and the place where the motion sensor is calibrated.</span></div></li>
             <li><img src="assets/icons/calc.png" alt="" width="48" height="48"><div><b>Calculator</b><span>The four operations, percent and sign change.</span></div></li>
             <li><img src="assets/icons/script.png" alt="" width="48" height="48"><div><b>VScript</b><span>A language of its own for small programs with windows, buttons and sound.</span></div></li>
           </ul>
@@ -69,6 +72,8 @@
           <ul class="apps">
             <li><img src="assets/icons/image.png" alt="" width="48" height="48"><div><b>Pictures</b><span>JPEG, PNG and BMP photos from the card, full screen and a slide show.</span></div></li>
             <li><img src="assets/icons/paint.png" alt="" width="48" height="48"><div><b>Paint</b><span>Pencil, brush, shapes, fill, undo and 16 colours. Saves to BMP.</span></div></li>
+            <li><img src="assets/icons/tuner.png" alt="" width="48" height="48"><div><b>Tuner</b><span>A chromatic tuner from the microphone, with guitar strings, and a metronome with tap tempo.</span></div></li>
+            <li><img src="assets/icons/noise.png" alt="" width="48" height="48"><div><b>Noise Meter</b><span>Sound level in dB with a 2-minute history and an alarm when it gets too loud.</span></div></li>
             <li class="soon"><img src="assets/icons/music.png" alt="" width="48" height="48"><div><b>Music</b><span>An MP3 player for the card – in the next version.</span></div></li>
             <li class="soon"><img src="assets/icons/radio.png" alt="" width="48" height="48"><div><b>Internet Radio</b><span>Internet stations – in the next version.</span></div></li>
           </ul>
@@ -79,6 +84,8 @@
             <li><img src="assets/icons/mine.png" alt="" width="48" height="48"><div><b>Minesweeper</b><span>Left button reveals a square, right button places a flag.</span></div></li>
             <li><img src="assets/icons/breakout.png" alt="" width="48" height="48"><div><b>Breakout</b><span>A paddle, a ball and a wall of bricks. Clear them all for the next level.</span></div></li>
             <li><img src="assets/icons/shooter.png" alt="" width="48" height="48"><div><b>Star Shooter</b><span>A space shooter played with the mouse or a finger.</span></div></li>
+            <li><img src="assets/icons/pet.png" alt="" width="48" height="48"><div><b>Pixel the Pet</b><span>A virtual pet that hatches, grows up over days and needs feeding, play, cleaning and sleep.</span></div></li>
+            <li><img src="assets/icons/marble.png" alt="" width="48" height="48"><div><b>Marble</b><span>Tilt the board to roll a ball through three mazes into the hole.</span></div></li>
           </ul>
         </div>
         <div class="group">
@@ -103,6 +110,13 @@
       <ul class="gallery" id="gallery">
         <li><button type="button" data-full="assets/shots/c6_26_desktop_all.png"><img src="assets/shots/c6_26_desktop_all.png" alt="The desktop with app icons" loading="lazy" width="480" height="480"><span>Desktop</span></button></li>
         <li><button type="button" data-full="assets/shots/c6_05_start_menu.png"><img src="assets/shots/c6_05_start_menu.png" alt="The open Start menu with app groups" loading="lazy" width="480" height="480"><span>Start menu</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_31_flip_focus.png"><img src="assets/shots/c6_31_flip_focus.png" alt="FlipTimer full screen counting down a focus session" loading="lazy" width="480" height="480"><span>FlipTimer</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_32_flip_break.png"><img src="assets/shots/c6_32_flip_break.png" alt="FlipTimer turned sideways for a break" loading="lazy" width="480" height="480"><span>FlipTimer, on its side</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_40_sunrise.png"><img src="assets/shots/c6_40_sunrise.png" alt="The alarm clock sunrise screen" loading="lazy" width="480" height="480"><span>Sunrise alarm</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_38_pet.png"><img src="assets/shots/c6_38_pet.png" alt="Pixel the Pet in its room with stat bars" loading="lazy" width="480" height="480"><span>Pixel the Pet</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_35_tuner.png"><img src="assets/shots/c6_35_tuner.png" alt="The tuner showing A2, 23 cents sharp" loading="lazy" width="480" height="480"><span>Tuner</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_34_marble.png"><img src="assets/shots/c6_34_marble.png" alt="The Marble tilt maze" loading="lazy" width="480" height="480"><span>Marble</span></button></li>
+        <li><button type="button" data-full="assets/shots/c6_37_noise.png"><img src="assets/shots/c6_37_noise.png" alt="The noise meter with a level bar and history" loading="lazy" width="480" height="480"><span>Noise Meter</span></button></li>
         <li><button type="button" data-full="assets/shots/c6_10_files.png"><img src="assets/shots/c6_10_files.png" alt="The file manager with folders on the SD card" loading="lazy" width="480" height="480"><span>Files</span></button></li>
         <li><button type="button" data-full="assets/shots/c6_25_browser_page.png"><img src="assets/shots/c6_25_browser_page.png" alt="The Web browser showing a page about the ESP32" loading="lazy" width="480" height="480"><span>Web</span></button></li>
         <li><button type="button" data-full="assets/shots/c6_28_pictures_jpeg.png"><img src="assets/shots/c6_28_pictures_jpeg.png" alt="Pictures showing a sunset photo" loading="lazy" width="480" height="480"><span>Pictures</span></button></li>
@@ -151,6 +165,16 @@
           <button type="button" class="btn" data-snd="boom">Mine</button>
           <button type="button" class="btn" data-snd="lose">Lost life</button>
           <button type="button" class="btn" data-snd="win">Win</button>
+        </div>
+        <h3 class="sub-h">Apps</h3>
+        <div class="sounds">
+          <button type="button" class="btn" data-snd="alarm">Alarm</button>
+          <button type="button" class="btn" data-snd="timer">Timer done</button>
+          <button type="button" class="btn" data-snd="tock">Metronome</button>
+          <button type="button" class="btn" data-snd="eat">Pet eats</button>
+          <button type="button" class="btn" data-snd="happy">Pet is happy</button>
+          <button type="button" class="btn" data-snd="sad">Pet is sad</button>
+          <button type="button" class="btn" data-snd="goal">Marble goal</button>
         </div>
       </div>
     </section>
@@ -236,6 +260,8 @@ button "Reset", 20, 100, 90, 32, reset</code></pre>
             <tr><th scope="row">Memory</th><td>512 KB, no PSRAM</td><td>8 MB PSRAM</td></tr>
             <tr><th scope="row">Touch</th><td>CST9220</td><td>FT6336</td></tr>
             <tr><th scope="row">Sound</th><td>ES8311 and speaker</td><td>none yet</td></tr>
+            <tr><th scope="row">Microphone</th><td>ES7210</td><td>–</td></tr>
+            <tr><th scope="row">Motion</th><td>QMI8658</td><td>–</td></tr>
             <tr><th scope="row">Role</th><td>main board</td><td>also supported</td></tr>
           </tbody>
         </table>
@@ -253,8 +279,9 @@ button "Reset", 20, 100, 90, 32, reset</code></pre>
           <li class="done"><b>0.2</b> Files, Wi-Fi, on-screen keyboard, dialogs</li>
           <li class="done"><b>0.3</b> Web, Text Edit, Paint, Sheet, games, VScript, screen savers, Startup</li>
           <li class="done"><b>0.4</b> Pictures, sound through the speaker, browser fixes</li>
-          <li><b>0.5</b> Music (MP3 from the card) and Internet Radio</li>
-          <li><b>0.6</b> Fixes after testing, wallpaper from the card, forms in Web</li>
+          <li class="done"><b>0.5</b> FlipTimer, sunrise alarm, tuner, noise meter, pet, Marble, Level</li>
+          <li><b>0.6</b> Music (MP3 from the card) and Internet Radio</li>
+          <li><b>0.7</b> StreamPad, room thermometers, Home Assistant panel, plane radar</li>
         </ol>
       </div>
     </section>

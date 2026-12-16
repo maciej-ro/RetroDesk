@@ -20,12 +20,24 @@ App *create_shooter();
 App *create_vscript();
 App *create_browser();
 App *create_imageview();
+App *create_fliptimer();
+App *create_level();
+App *create_marble();
+App *create_tuner();
+App *create_noise();
+App *create_pet();
+App *create_alarm();
 
 static const AppInfo APPS[] = {
     // id          title            group             icon            create             w    h    single resizable
     {"mines",    "Minesweeper",   GROUP_GAMES,      &ICON_MINE,     create_mines,      300, 356, true,  false},
     {"breakout", "Breakout",      GROUP_GAMES,      &ICON_BREAKOUT, create_breakout,   360, 380, true,  false},
     {"shooter",  "Star Shooter",  GROUP_GAMES,      &ICON_SHOOTER,  create_shooter,    360, 380, true,  false},
+    {"marble",   "Marble",        GROUP_GAMES,      &ICON_MARBLE,   create_marble,     380, 360, true,  false},
+    {"pet",      "Pixel the Pet", GROUP_GAMES,      &ICON_PET,      create_pet,        380, 430, true,  false},
+    {"flip",     "FlipTimer",     GROUP_UTILITIES,  &ICON_TOMATO,   create_fliptimer,  380, 400, true,  false},
+    {"alarm",    "Alarm Clock",   GROUP_UTILITIES,  &ICON_ALARM,    create_alarm,      400, 360, true,  false},
+    {"level",    "Level",         GROUP_UTILITIES,  &ICON_LEVEL,    create_level,      360, 380, true,  false},
     {"calc",     "Calculator",    GROUP_UTILITIES,  &ICON_CALC,     create_calculator, 264, 330, false, false},
     {"text",     "Text Edit",     GROUP_UTILITIES,  &ICON_TEXT,     create_textedit,   460, 400, false, false},
     {"sheet",    "Sheet",         GROUP_UTILITIES,  &ICON_SHEET,    create_sheet,      460, 380, false, false},
@@ -34,6 +46,8 @@ static const AppInfo APPS[] = {
     {"vscript",  "VScript",       GROUP_UTILITIES,  &ICON_SCRIPT,   create_vscript,    460, 360, true,  false},
     {"paint",    "Paint",         GROUP_MEDIA,      &ICON_PAINT,    create_paint,      470, 372, true,  false},
     {"pictures", "Pictures",      GROUP_MEDIA,      &ICON_IMAGE,    create_imageview,  460, 400, true,  false},
+    {"tuner",    "Tuner",         GROUP_MEDIA,      &ICON_TUNER,    create_tuner,      400, 420, true,  false},
+    {"noise",    "Noise Meter",   GROUP_MEDIA,      &ICON_NOISE,    create_noise,      440, 380, true,  false},
     {"music",    "Music",         GROUP_MEDIA,      &ICON_MUSIC,    nullptr,           0,   0,   true,  false},
     {"radio",    "Internet Radio",GROUP_MEDIA,      &ICON_RADIO,    nullptr,           0,   0,   true,  false},
     {"system",   "System",        GROUP_SYSTEM,     &ICON_COMPUTER, create_sysinfo,    372, 340, true,  false},

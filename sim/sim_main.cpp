@@ -1,4 +1,5 @@
 #include "../firmware/RetroDesk/src/core/audio/sound.h"
+#include "../firmware/RetroDesk/src/core/system/motion.h"
 #include <string>
 #include <algorithm>
 #include <dirent.h>
@@ -17,6 +18,7 @@
 #include "../firmware/RetroDesk/src/core/system/net.h"
 
 extern uint32_t simClock;
+extern float simTilt[3], simMicHz, simMicLevel;
 void simSave(const char *path);
 
 static int mx = 300, my = 225;
@@ -156,13 +158,15 @@ int main(int argc, char **argv) {
   boot::step("SD card", true, "SDHC, 15193 MB");
   boot::step("Battery", true, "78% (3.98 V)");
   snd::begin();
-  boot::step("Sound", true, "ES8311 speaker");
+  boot::step("Sound", true, "speaker + microphone");
+  motion::begin();
+  boot::step("Motion", true, "QMI8658");
   simClock += 90;
   boot::step("Bluetooth", true, "looking for a mouse");
   boot::progress(85);
   simClock += 20;
   boot::step("Wi-Fi", true, "Dom_5G");
-  boot::step("Desktop", true, "RetroDesk 0.4.0");
+  boot::step("Desktop", true, "RetroDesk 0.5.0");
   boot::progress(100);
   shot("01_boot");
   screen::showCursor(true);
@@ -334,6 +338,98 @@ int main(int argc, char **argv) {
     click(200, 200, BTN_RIGHT);          // back to the window
     frame(6);
     shot("29c_pictures_back");
+  }
+  // Step 5: apps that use the motion sensor and the microphone
+  {
+    auto closeAll = []() {
+      for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
+      frame();
+    };
+    closeAll();
+    Window *fw = wm::openById("flip");
+    frame(2);
+    Rect fc = fw->client();
+    click(fc.x + 60, fc.y + 20);   // Focus
+    for (int i = 0; i < 20; i++) frame(10);   // a few seconds pass
+    shot("30_fliptimer");
+    click(fc.x + fc.w - 60, fc.y + fc.h - 24);   // Flip mode
+    simTilt[0] = 0, simTilt[1] = -1, simTilt[2] = 0;   // standing on the bottom edge
+    for (int i = 0; i < 60; i++) frame();
+    shot("31_flip_focus");
+    simTilt[0] = -1, simTilt[1] = 0;   // right edge down: short break, picture turned
+    for (int i = 0; i < 60; i++) frame();
+    shot("32_flip_break");
+    click(200, 200);
+    simTilt[0] = 0.12f, simTilt[1] = -0.06f, simTilt[2] = 0.99f;
+    closeAll();
+    wm::openById("level");
+    for (int i = 0; i < 30; i++) frame();
+    shot("33_level");
+    closeAll();
+    simTilt[0] = -0.35f, simTilt[1] = -0.05f, simTilt[2] = 0.93f;
+    wm::openById("marble");
+    for (int i = 0; i < 60; i++) frame();
+    shot("34_marble");
+    closeAll();
+    simMicHz = 111.5f;   // a slightly sharp A string
+    wm::openById("tuner");
+    for (int i = 0; i < 40; i++) frame();
+    shot("35_tuner");
+    {
+      Window *tw = wm::windows().back();
+      Rect tc = tw->client();
+      click(tc.x + 170, tc.y + 20);   // Metronome tab
+      click(tc.x + tc.w / 2, tc.y + tc.h - 30);   // Start
+      for (int i = 0; i < 30; i++) frame();
+      shot("36_metronome");
+    }
+    closeAll();
+    simMicHz = 300, simMicLevel = 0.05f;
+    wm::openById("noise");
+    for (int i = 0; i < 200; i++) {
+      simMicLevel = 0.02f + 0.3f * (float)(i % 50) / 50.0f;
+      frame(4);
+    }
+    shot("37_noise");
+    closeAll();
+    {
+      int64_t born = (int64_t)time(nullptr) - 2 * 86400 - 3600;
+      plat::setInt("petBornH", (int32_t)(born >> 20)), plat::setInt("petBornL", (int32_t)(born & 0xFFFFF));
+      int64_t lastE = (int64_t)time(nullptr) - 3 * 3600;
+      plat::setInt("petLastH", (int32_t)(lastE >> 20)), plat::setInt("petLastL", (int32_t)(lastE & 0xFFFFF));
+      plat::setInt("petPoop", 1);
+      plat::setStr("petName", "Bajt");
+    }
+    Window *pw2 = wm::openById("pet");
+    for (int i = 0; i < 10; i++) frame();
+    shot("38_pet");
+    {
+      Rect pc = pw2->client();
+      int w = (pc.w - 8 - 24) / 5;
+      click(pc.x + 4 + w / 2, pc.y + pc.h - 24);   // Feed
+      for (int i = 0; i < 20; i++) frame();
+      shot("38b_pet_eating");
+    }
+    closeAll();
+    Window *aw = wm::openById("alarm");
+    frame(2);
+    {
+      Rect ac = aw->client();
+      click(ac.x + 60, ac.y + 24);   // alarm on
+      frame(2);
+      shot("39_alarm");
+      click(ac.x + ac.w - 50, ac.y + ac.h - 26);   // Test: 20-second sunrise
+      for (int i = 0; i < 300; i++) frame(2);      // ~10 s
+      shot("40_sunrise");
+      for (int i = 0; i < 400; i++) frame(2);      // past 20 s: ringing
+      shot("41_ringing");
+      click(240, 240);
+      frame(4);
+      shot("42_good_morning");
+      click(240, 240);
+      frame(4);
+    }
+    closeAll();
   }
   for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
   frame(2);

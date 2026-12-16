@@ -1,7 +1,9 @@
-// RetroDesk – speaker driver for the Waveshare ESP32-C6-Touch-AMOLED-2.16: ES8311 codec over I2C
-// (address 0x18) and I2S (MCLK 19, BCLK 20, WS 22, DOUT 23). The register sequence follows
-// Espressif's esp_codec_dev ES8311 driver (slave mode, MCLK = 256 x 16 kHz, DAC only), the same
-// setup Waveshare's audio example for this board uses. The board has no separate amplifier pin.
+// RetroDesk – audio driver for the Waveshare ESP32-C6-Touch-AMOLED-2.16.
+// Speaker: ES8311 codec over I2C (address 0x18) and I2S (MCLK 19, BCLK 20, WS 22, DOUT 23).
+// Microphone: ES7210 ADC over I2C (address 0x40), data on I2S DIN 21, same clocks (full duplex).
+// The register sequences follow Espressif's esp_codec_dev drivers (both chips in slave mode,
+// MCLK = 256 x 16 kHz, 16-bit standard I2S), the same chips Waveshare's audio example uses.
+// The board has no separate amplifier pin.
 #include "../../config/board.h"
 #include "../../core/audio/sound.h"
 
@@ -15,11 +17,13 @@
 
 namespace {
 const int PIN_MCLK = 19, PIN_BCLK = 20, PIN_WS = 22, PIN_DOUT = 23;
-const uint8_t ES8311_ADDR = 0x18;
+const int PIN_DIN = 21;
+const uint8_t ES8311_ADDR = 0x18, ES7210_ADDR = 0x40;
 const int FRAMES = 160;   // 10 ms per block
 
-i2s_chan_handle_t tx = nullptr;
-i2c_master_dev_handle_t dev = nullptr;
+i2s_chan_handle_t tx = nullptr, rx = nullptr;
+i2c_master_dev_handle_t dev = nullptr, micDev = nullptr;
+bool micOk = false, micOn = false;
 
 bool wr(uint8_t reg, uint8_t v) { return c6::bus().i2c_write_buff(dev, reg, &v, 1) == 0; }
 uint8_t rd(uint8_t reg) {
@@ -84,6 +88,78 @@ bool codecInit() {
   return true;
 }
 
+// ---- ES7210 microphone ADC ----
+bool mw(uint8_t reg, uint8_t v) { return c6::bus().i2c_write_buff(micDev, reg, &v, 1) == 0; }
+uint8_t mr(uint8_t reg) {
+  uint8_t v = 0;
+  c6::bus().i2c_read_buff(micDev, reg, &v, 1);
+  return v;
+}
+uint8_t micClockReg = 0x3F;
+const uint8_t MIC_GAIN = 10;   // 30 dB (3 dB steps)
+
+void micSelect() {   // MIC1 and MIC2 on SDOUT1 (left / right), no TDM
+  for (int i = 0; i < 4; i++) mw(0x43 + i, mr(0x43 + i) & ~0x10);
+  mw(0x4B, 0xFF);
+  mw(0x4C, 0xFF);
+  mw(0x01, mr(0x01) & ~0x0B);
+  mw(0x4B, 0x00);
+  mw(0x43, (mr(0x43) & 0xE0) | 0x10 | MIC_GAIN);
+  mw(0x44, (mr(0x44) & 0xE0) | 0x10 | MIC_GAIN);
+  mw(0x12, 0x00);
+}
+
+bool micInit() {
+  i2c_device_config_t cfg = {};
+  cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+  cfg.device_address = ES7210_ADDR;
+  cfg.scl_speed_hz = 400000;
+  if (i2c_master_bus_add_device(c6::bus().Get_I2cBusHandle(), &cfg, &micDev) != ESP_OK) return false;
+  if (!mw(0x00, 0xFF)) return false;   // no ADC answering
+  mw(0x00, 0x41);
+  mw(0x01, 0x3F);
+  mw(0x09, 0x30);
+  mw(0x0A, 0x30);
+  mw(0x23, 0x2A);
+  mw(0x22, 0x0A);
+  mw(0x20, 0x0A);
+  mw(0x21, 0x2A);
+  mw(0x08, mr(0x08) & ~0x01);   // slave mode
+  mw(0x40, 0x43);
+  mw(0x41, 0x70);               // mic bias 2.87 V
+  mw(0x42, 0x70);
+  mw(0x07, 0x20);
+  mw(0x02, 0xC1);
+  micSelect();
+  mw(0x11, (mr(0x11) & 0x1F) | 0x60);   // 16 bit
+  mw(0x11, mr(0x11) & 0xFC);            // standard I2S
+  micClockReg = mr(0x01);
+  // power down until an app needs the microphone
+  for (uint8_t r = 0x47; r <= 0x4C; r++) mw(r, 0xFF);
+  mw(0x40, 0xC0);
+  mw(0x01, 0x7F);
+  mw(0x06, 0x07);
+  return true;
+}
+
+void micPower(bool on) {
+  if (on) {
+    mw(0x01, micClockReg);
+    mw(0x06, 0x00);
+    mw(0x40, 0x43);
+    for (uint8_t r = 0x47; r <= 0x4A; r++) mw(r, 0x08);
+    micSelect();
+    mw(0x40, 0x43);
+    mw(0x00, 0x71);
+    mw(0x00, 0x41);
+  } else {
+    for (uint8_t r = 0x47; r <= 0x4C; r++) mw(r, 0xFF);
+    mw(0x40, 0xC0);
+    mw(0x01, 0x7F);
+    mw(0x06, 0x07);
+  }
+}
+
 void audioTask(void *) {
   static int16_t buf[FRAMES * 2];
   for (;;) {
@@ -100,7 +176,7 @@ bool hwBegin() {
   cc.dma_desc_num = 3;
   cc.dma_frame_num = FRAMES;
   cc.auto_clear = true;   // silence if the task is ever late
-  if (i2s_new_channel(&cc, &tx, nullptr) != ESP_OK) return false;
+  if (i2s_new_channel(&cc, &tx, &rx) != ESP_OK) return false;   // full duplex: speaker and microphone
   i2s_std_config_t sc = {};
   sc.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(SAMPLE_RATE);
   sc.clk_cfg.mclk_multiple = I2S_MCLK_MULTIPLE_256;
@@ -109,10 +185,11 @@ bool hwBegin() {
   sc.gpio_cfg.bclk = (gpio_num_t)PIN_BCLK;
   sc.gpio_cfg.ws = (gpio_num_t)PIN_WS;
   sc.gpio_cfg.dout = (gpio_num_t)PIN_DOUT;
-  sc.gpio_cfg.din = I2S_GPIO_UNUSED;
-  if (i2s_channel_init_std_mode(tx, &sc) != ESP_OK || i2s_channel_enable(tx) != ESP_OK) {
+  sc.gpio_cfg.din = (gpio_num_t)PIN_DIN;
+  if (i2s_channel_init_std_mode(tx, &sc) != ESP_OK || i2s_channel_init_std_mode(rx, &sc) != ESP_OK || i2s_channel_enable(tx) != ESP_OK) {
     i2s_del_channel(tx);
-    tx = nullptr;
+    i2s_del_channel(rx);
+    tx = rx = nullptr;
     return false;
   }
   // the codec needs MCLK running before it is configured
@@ -123,7 +200,78 @@ bool hwBegin() {
     tx = nullptr;
     return false;
   }
+  micOk = micInit();
+  Serial.printf("[snd] microphone %s\n", micOk ? "ES7210 ready" : "not found");
   return xTaskCreate(audioTask, "audio", 3072, nullptr, 3, nullptr) == pdPASS;
+}
+
+bool micAvailable() { return micOk; }
+
+// A capture task fills a ring buffer, so apps can read without waiting.
+static const int RING = 8192;
+static int16_t *ring = nullptr;
+static volatile uint32_t ringHead = 0, ringTail = 0;
+static TaskHandle_t micTask = nullptr;
+static volatile bool micRun = false;
+
+static void micLoop(void *) {
+  static int16_t buf[256 * 2];
+  while (micRun) {
+    size_t n = 0;
+    if (i2s_channel_read(rx, buf, sizeof(buf), &n, pdMS_TO_TICKS(100)) != ESP_OK || n == 0) continue;
+    int frames = n / 4;
+    // MIC1 left, MIC2 right: keep the louder channel (only one may be fitted)
+    int64_t eL = 0, eR = 0;
+    for (int i = 0; i < frames; i++) {
+      eL += (int32_t)buf[i * 2] * buf[i * 2];
+      eR += (int32_t)buf[i * 2 + 1] * buf[i * 2 + 1];
+    }
+    int ch = eR > eL ? 1 : 0;
+    for (int i = 0; i < frames; i++) {
+      ring[ringHead % RING] = buf[i * 2 + ch];
+      ringHead = ringHead + 1;
+    }
+    if (ringHead - ringTail > RING) ringTail = ringHead - RING;   // drop the oldest samples
+  }
+  micTask = nullptr;
+  vTaskDelete(nullptr);
+}
+
+bool micStart() {
+  if (!micOk) return false;
+  if (micOn) return true;
+  if (!ring) ring = (int16_t *)malloc(RING * 2);
+  if (!ring) return false;
+  micPower(true);
+  if (i2s_channel_enable(rx) != ESP_OK) return false;
+  ringHead = 0;
+  ringTail = 0;
+  micRun = true;
+  if (xTaskCreate(micLoop, "mic", 3072, nullptr, 2, &micTask) != pdPASS) {
+    micRun = false;
+    i2s_channel_disable(rx);
+    return false;
+  }
+  micOn = true;
+  return true;
+}
+int micRead(int16_t *mono, int maxSamples, int timeoutMs) {
+  if (!micOn) return 0;
+  uint32_t t0 = millis();
+  while ((int)(ringHead - ringTail) < maxSamples && (int)(millis() - t0) < timeoutMs) delay(2);
+  int n = ringHead - ringTail;
+  if (n > maxSamples) n = maxSamples;
+  for (int i = 0; i < n; i++) mono[i] = ring[(ringTail + i) % RING];
+  ringTail = ringTail + n;
+  return n;
+}
+void micStop() {
+  if (!micOn) return;
+  micRun = false;
+  while (micTask) delay(5);
+  i2s_channel_disable(rx);
+  micPower(false);
+  micOn = false;
 }
 }  // namespace snd
 
@@ -131,5 +279,9 @@ bool hwBegin() {
 // Other boards: no speaker driver yet
 namespace snd {
 bool hwBegin() { return false; }
+bool micAvailable() { return false; }
+bool micStart() { return false; }
+int micRead(int16_t *, int, int) { return 0; }
+void micStop() {}
 }
 #endif

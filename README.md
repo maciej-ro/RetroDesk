@@ -6,7 +6,9 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 **Project website and in-browser installer (Chrome / Edge): https://maciej-ro.github.io/RetroDesk/**
 
-![Desktop](docs/c6_26_desktop_all.png) ![Pictures](docs/c6_28_pictures_jpeg.png)
+![Desktop](docs/c6_26_desktop_all.png) ![FlipTimer](docs/c6_31_flip_focus.png)
+![Pixel the Pet](docs/c6_38_pet.png) ![Sunrise alarm](docs/c6_40_sunrise.png)
+![Tuner](docs/c6_35_tuner.png) ![Pictures](docs/c6_28_pictures_jpeg.png)
 ![Web](docs/c6_25_browser_page.png) ![Settings](docs/c6_07_settings.png)
 ![Paint](docs/c6_16b_paint_drawn.png) ![Sheet](docs/c6_17_sheet.png)
 ![Breakout](docs/c6_19_breakout.png) ![VScript](docs/c6_21b_vscript_hello.png)
@@ -16,7 +18,18 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 ## Status
 
-**Step 4 (this version, 0.4.0):**
+**Step 5 (this version, 0.5.0):** apps that use the board's motion sensor and microphone
+
+- **FlipTimer** – a Pomodoro timer (25 / 5 / 15 min, right-click Focus for 50). **Flip mode** shows it full screen and is controlled by turning the board: standing on its bottom edge = focus, right edge = short break, left edge = long break, upside down or lying flat = pause, face down = pause and quiet; the picture turns with the board. Counts focus sessions per day.
+- **Alarm Clock** with a sunrise – days of the week, snooze, and 5–30 minutes before the alarm the screen slowly turns from a night sky into a sunrise while the brightness rises. Tap = stop (then a "good morning" screen with the date), wheel / right button = snooze. Runs in the background; *Test* shows a 20-second sunrise.
+- **Tuner** – a chromatic tuner from the microphone (note, cents needle, frequency, guitar strings E2–E4) and a **metronome** (30–240 BPM, 2/3/4/6 beats, accent, tap tempo).
+- **Noise Meter** – approximate sound level in dB, 2-minute history, an alarm above a set level, calibration offset.
+- **Pixel the Pet** – a virtual pet that hatches from an egg, gets hungry, bored, tired and messy (also while the board is off – the clock catches up), grows up over a few days and never dies: neglected, it gets sick and needs medicine. Feed, play, clean, light off for the night, pet it by clicking; shaking the board makes it dizzy.
+- **Marble** – a tilt game: roll the ball through 3 mazes into the hole, avoiding traps (with the mouse when there is no motion sensor).
+- **Level** – a bubble level, and the **motion sensor calibration** (lay flat, then stand on the bottom edge) used by FlipTimer, Marble and the pet.
+- Drivers: **QMI8658** accelerometer and **ES7210** microphone ADC (full-duplex I2S with the speaker), a full-screen mode in the window manager for apps like FlipTimer and the alarm, new sounds (`tick`, `tock`, `alarm`, `timer`, `eat`, `happy`, `sad`, `roll`, `goal` – also in VScript).
+
+**Step 4 (0.4.0):**
 
 - **Pictures** – a picture viewer for the SD card: JPEG, PNG (up to 1024 px wide) and BMP; previous / next (also with the mouse wheel); **Full** shows the picture full screen at full quality (click or tap the right half = next, the left half = previous, right or middle button = back); **Slides** starts a slide show, one picture every 5 s. Pictures opened in Files open in Pictures. Pictures are decoded in bands and scaled on the fly, so this works without PSRAM too: on the C6 the window preview uses bigger pixels, while full screen is sharp.
 - **Sound** through the board's speaker (ES8311 codec): a startup tune, opening / closing / minimizing windows, menus, messages, the on-screen keyboard, deleting in Files, Wi-Fi connected, and game sounds (Breakout, Star Shooter, Minesweeper). A small 8-bit-console-style synthesizer with 4 voices. In Settings: volume and a **Desktop sounds** switch (desktop sounds; games always play unless the volume is 0). VScript: `beep 440, 200` and `sound "win"`.
@@ -34,7 +47,7 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 - **Screen Saver** – Starfield, Matrix, spinning logo; idle time 1–30 min, preview.
 - **Startup** – choose the apps that open after power-on.
 
-**Music (MP3) and Internet Radio** come in the next step – the speaker driver is already there.
+**Music (MP3) and Internet Radio** are next – the speaker driver is already there.
 
 **Step 2 (0.2.0):**
 
@@ -58,7 +71,7 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 Music and Internet Radio are already in the Start menu (greyed out) – see the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-**Testing status:** version 0.3 runs on the C6 board (desktop, apps, games). What is new in 0.4.0 (sound, Pictures, the browser fix) has been checked in the simulator and is waiting for a test on the board. The S3 2.41 build compiles but has not been tested yet. If something goes wrong, look at the log in the Serial Monitor (115200).
+**Testing status:** version 0.3 runs on the C6 board (desktop, apps, games). What is new in 0.4.0 and 0.5.0 (sound, microphone, motion sensor, Pictures, the new apps) has been checked in the simulator and is waiting for a test on the board. The S3 2.41 build compiles but has not been tested yet. If something goes wrong, look at the log in the Serial Monitor (115200).
 
 ## Hardware
 
@@ -71,6 +84,8 @@ Music and Internet Radio are already in the Start menu (greyed out) – see the 
 | Power | AXP2101 (battery, display reset) | battery ADC |
 | Card | TF in SPI mode, sharing the bus with the display (`/sd`) | TF in SPI mode (`/sd`) |
 | Sound | ES8311 + speaker (I2C 0x18, I2S: MCLK 19, BCLK 20, WS 22, DOUT 23) | no sound yet (MAX98357A planned) |
+| Microphone | ES7210 (I2C 0x40, I2S DIN 21) | – |
+| Motion | QMI8658 accelerometer (I2C 0x6B) | – |
 
 Mouse: any **Bluetooth LE** mouse (the ESP32-C6 and ESP32-S3 have no Bluetooth Classic), e.g. Logitech M240, Pebble M350s.
 
@@ -148,7 +163,7 @@ RetroDesk/
 │     │  ├─ window/            window manager, app.h (app API)
 │     │  ├─ input/             event queue, pointer acceleration
 │     │  ├─ ui/                themes, buttons, sliders, icons
-│     │  └─ system/            boot screen, platform (NVS, time), files (fs), Wi-Fi (net)
+│     │  └─ system/            boot screen, platform (NVS, time), files (fs), Wi-Fi (net), motion
 │     ├─ drivers/
 │     │  ├─ board_c6/          ESP32-C6 2.16 board: CO5300 display, touch, AXP2101, RTC, card
 │     │  ├─ display/           RM690B0 AMOLED (S3 board)
@@ -157,9 +172,10 @@ RetroDesk/
 │     │  ├─ touch/             FT6336
 │     │  ├─ sd/                SD card (SPI)
 │     │  ├─ power/             battery, PCF85063 RTC, IO expander
-│     │  └─ audio/             ES8311 codec + I2S (C6 board)
+│     │  ├─ audio/             ES8311 speaker + ES7210 microphone, I2S (C6 board)
+│     │  └─ motion/            QMI8658 accelerometer (C6 board)
 │     ├─ third_party/          JPEGDEC and PNGdec decoders
-│     └─ apps/                 imageview, browser, textedit, paint, sheet, games, vscript, saver, startup,
+│     └─ apps/                 fliptimer, alarm, tuner, noise, pet, level, imageview, browser, textedit, paint, sheet, games, vscript, saver, startup,
 │                              files, viewer, wifi, calculator, sysinfo, settings, about, registry.cpp
 ├─ sim/                        PC simulator (the same core/apps files)
 ├─ sd_card/                    sample files for the card: VScript scripts, pictures, CSV

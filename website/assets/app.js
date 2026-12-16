@@ -6,13 +6,13 @@
   const BOOT = [
     ["RAM", "231 KB free", "0.00"], ["Display", "480x480", "0.04"], ["Clock", "RTC", "0.12"],
     ["Settings", "NVS", "0.00"], ["Touch", "CST9220", "0.23"], ["SD card", "SDHC, 15193 MB", "0.31"],
-    ["Battery", "78% (3.98 V)", "0.00"], ["Sound", "ES8311 speaker", "0.00"], ["Bluetooth", "looking for a mouse", "0.09"],
-    ["Wi-Fi", "Dom_5G", "0.02"], ["Desktop", "RetroDesk 0.4.0", "0.00"],
+    ["Battery", "78% (3.98 V)", "0.00"], ["Sound", "speaker + microphone", "0.00"], ["Motion", "QMI8658", "0.00"], ["Bluetooth", "looking for a mouse", "0.09"],
+    ["Wi-Fi", "Dom_5G", "0.02"], ["Desktop", "RetroDesk 0.5.0", "0.00"],
   ];
   const SHOTS = [
-    ["c6_26_desktop_all", "Desktop"], ["c6_05_start_menu", "Start menu"], ["c6_28_pictures_jpeg", "Pictures"],
+    ["c6_26_desktop_all", "Desktop"], ["c6_05_start_menu", "Start menu"], ["c6_31_flip_focus", "FlipTimer"], ["c6_38_pet", "Pixel the Pet"], ["c6_40_sunrise", "Sunrise alarm"], ["c6_28_pictures_jpeg", "Pictures"],
     ["c6_25_browser_page", "Web"], ["c6_19_breakout", "Breakout"], ["c6_10_files", "Files"],
-    ["c6_21b_vscript_hello", "VScript"], ["c6_07_settings", "Settings"],
+    ["c6_35_tuner", "Tuner"], ["c6_21b_vscript_hello", "VScript"],
   ];
   const log = document.getElementById("bootlog");
   const bar = document.getElementById("bootbar");

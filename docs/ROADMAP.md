@@ -8,7 +8,9 @@ Every step ends with a working version (builds for ESP32-C6 and ESP32-S3 + simul
 | 2 | **Files** – SD card manager (list, file type icons, copy/cut/paste, rename, delete, opening files), dialogs, **on-screen keyboard**, text viewer, **Wi-Fi** (network list, password, remembered network, NTP time), new logo | ✅ 0.2.0 |
 | 3 | **Web** (light text browser), **Text Edit**, **Startup**, **Screen Saver** (Starfield, Matrix, logo), **Paint**, **Sheet**, games **Minesweeper / Breakout / Star Shooter**, **VScript** | ✅ 0.3.0 |
 | 4 | **Pictures** (JPEG/PNG/BMP, full screen, slide show), desktop and game **sounds** (ES8311), Web reset fix | ✅ 0.4.0 |
-| 5 | **Music** (MP3 from the card, playlist, spectrum) and **Internet Radio** – ES8311 codec on the C6, MAX98357A on the S3 | |
-| 6 | Fixes after hardware tests, desktop wallpaper from the SD card in the Custom theme, forms in the browser (search boxes) | |
+| 5 | **FlipTimer**, **Alarm Clock** with a sunrise, **Tuner** + metronome, **Noise Meter**, **Pixel the Pet**, **Marble**, **Level**; QMI8658 motion sensor and ES7210 microphone drivers | ✅ 0.5.0 |
+| 6 | **Music** (MP3 from the card, playlist, spectrum) and **Internet Radio** – ES8311 codec on the C6, MAX98357A on the S3 | |
+| 7 | More apps from the list: StreamPad (Bluetooth shortcut pad), room thermometers (Xiaomi BLE sensors), Home Assistant panel, plane radar | |
+| 8 | Fixes after hardware tests, desktop wallpaper from the SD card in the Custom theme, forms in the browser (search boxes) | |
 
 Ideas for later: resizable windows, BLE keyboard support, screenshots to the SD card, updates over Wi-Fi.

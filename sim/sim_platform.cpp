@@ -34,9 +34,40 @@ void sync() {}
 }  // namespace display
 
 #include "../firmware/RetroDesk/src/core/audio/sound.h"
+#include "../firmware/RetroDesk/src/core/system/motion.h"
+#include <math.h>
+float simTilt[3] = {0.0f, 0.0f, 1.0f};   // raw "chip" axes, set by sim_main
+float simMicHz = 110.0f;                  // the simulated microphone hears this tone (0 = silence)
+float simMicLevel = 0.25f;
+
 namespace snd {
 bool hwBegin() { return true; }   // the simulator "has" a speaker; sim_main can render to a WAV file
+static bool simMicOn = false;
+static double micPhase = 0;
+bool micAvailable() { return true; }
+bool micStart() { return simMicOn = true; }
+int micRead(int16_t *mono, int n, int) {
+  if (!simMicOn) return 0;
+  static uint32_t rnd = 1;
+  for (int i = 0; i < n; i++) {
+    rnd = rnd * 1103515245 + 12345;
+    float noise = ((int)(rnd >> 16 & 0x7FFF) - 16384) / 16384.0f * 0.02f;
+    float v = simMicHz > 0 ? (float)(sin(micPhase) + 0.4 * sin(2 * micPhase) + 0.2 * sin(3 * micPhase)) * simMicLevel : 0;
+    micPhase += 2 * M_PI * simMicHz / SAMPLE_RATE;
+    mono[i] = (int16_t)((v + noise) * 20000);
+  }
+  return n;
 }
+void micStop() { simMicOn = false; }
+}  // namespace snd
+
+namespace motion {
+bool hwBegin() { return true; }
+bool hwRead(float raw[3]) {
+  for (int i = 0; i < 3; i++) raw[i] = simTilt[i];
+  return true;
+}
+}  // namespace motion
 
 namespace plat {
 static std::map<std::string, int> ints;

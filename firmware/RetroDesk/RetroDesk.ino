@@ -15,6 +15,7 @@
 #include "src/config/board.h"
 #include "src/config/version.h"
 #include "src/core/audio/sound.h"
+#include "src/core/system/motion.h"
 #include "src/core/gfx/display.h"
 #include "src/core/gfx/screen.h"
 #include "src/core/input/input.h"
@@ -118,7 +119,8 @@ void setup() {
   input::begin(display::width(), display::height());
   bool btOk = blemouse::begin();
   snd::begin();   // ES8311 speaker (C6 board); needs the I2C bus
-  boot::step("Sound", snd::available(), snd::available() ? "ES8311 speaker" : "no speaker");
+  boot::step("Sound", snd::available(), snd::available() ? (snd::micAvailable() ? "speaker + microphone" : "ES8311 speaker") : "no speaker");
+  if (motion::begin()) boot::step("Motion", true, motion::calibrated() ? "QMI8658" : "QMI8658, not calibrated");
   boot::step("Bluetooth", btOk, "looking for a mouse");
   net::begin();   // connects in the background to the saved network
   boot::step("Wi-Fi", true, net::savedSsid()[0] ? net::savedSsid() : "off (Start > System > Wi-Fi)");

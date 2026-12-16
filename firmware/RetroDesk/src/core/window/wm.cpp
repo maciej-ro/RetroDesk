@@ -720,15 +720,19 @@ void startSaver(int kind) {
 }
 
 static std::function<void(const InputEvent &)> excl;
-void beginExclusive(std::function<void(const InputEvent &)> onInput) {
+static std::function<void(Canvas &)> exclDraw;
+void beginExclusive(std::function<void(const InputEvent &)> onInput, std::function<void(Canvas &)> draw) {
   closeMenus();
   excl = onInput;
+  exclDraw = draw;
   screen::showCursor(false);
   dirty.clear();
+  if (exclDraw) invalidateAll();
 }
 void endExclusive() {
   if (!excl) return;
   excl = nullptr;
+  exclDraw = nullptr;
   screen::showCursor(true);
   invalidateAll();
 }
@@ -989,6 +993,10 @@ void tick(uint32_t now) {
 
 // The scene: everything inside the canvas clip, bottom to top
 static void drawScene(Canvas &c) {
+  if (exclDraw) {   // a full screen view
+    exclDraw(c);
+    return;
+  }
   if (saverOn) {
     saver::draw(c);
     return;
@@ -1015,7 +1023,7 @@ static void drawScene(Canvas &c) {
 }
 
 void render() {
-  if (excl) {   // the screen belongs to a full screen app
+  if (excl && !exclDraw) {   // the screen belongs to a full screen app that draws by itself
     dirty.clear();
     return;
   }

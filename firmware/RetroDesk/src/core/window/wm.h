@@ -58,7 +58,10 @@ void refreshTheme();                      // after theme::apply()
 Rect workArea();                          // screen minus the taskbar
 // Hand the whole screen to an app (a full screen photo): the desktop is not drawn and every input
 // event goes to onInput until endExclusive(), which redraws the desktop.
-void beginExclusive(std::function<void(const InputEvent &)> onInput);
+// With `draw`, the window manager keeps drawing, but the whole screen comes from `draw` (a full
+// screen view built from canvas calls, e.g. a clock); use invalidate()/invalidateAll() to repaint.
+// Without it, the app pushes pixels to the display itself.
+void beginExclusive(std::function<void(const InputEvent &)> onInput, std::function<void(Canvas &)> draw = nullptr);
 void endExclusive();
 bool exclusive();
 }  // namespace wm

@@ -38,10 +38,23 @@ static const Seg FX_FLAG[] = {{1000, 1000, 30, SQUARE, 80, 0}, {1500, 1500, 40, 
 static const Seg FX_BOOM[] = {{1500, 120, 650, NOISE, 200, 1}, END};
 static const Seg FX_HIT[] = {{300, 120, 180, SAW, 140, 1}, END};
 
+static const Seg FX_TICK[] = {{1600, 1600, 18, SQUARE, 110, 1}, END};
+static const Seg FX_TOCK[] = {{2400, 2400, 26, SQUARE, 150, 1}, END};
+static const Seg FX_ALARM[] = {{988, 988, 120, SQUARE, 140, 0}, {0, 0, 60, SQUARE, 0, 0}, {988, 988, 120, SQUARE, 140, 0}, {0, 0, 60, SQUARE, 0, 0},
+                               {1319, 1319, 300, SQUARE, 150, 1}, END};
+static const Seg FX_TIMER[] = {{1047, 1047, 160, SINE, 220, 1}, {1319, 1319, 160, SINE, 220, 1}, {1568, 1568, 420, SINE, 230, 1}, END};
+static const Seg FX_EAT[] = {{500, 700, 50, TRIANGLE, 140, 0}, {0, 0, 30, SQUARE, 0, 0}, {520, 760, 50, TRIANGLE, 140, 1}, END};
+static const Seg FX_HAPPY[] = {{784, 784, 70, TRIANGLE, 150, 0}, {988, 988, 70, TRIANGLE, 150, 0}, {1175, 1568, 160, TRIANGLE, 160, 1}, END};
+static const Seg FX_SAD[] = {{440, 392, 200, TRIANGLE, 130, 0}, {392, 330, 320, TRIANGLE, 130, 1}, END};
+static const Seg FX_ROLL[] = {{180, 140, 60, NOISE, 50, 1}, END};
+static const Seg FX_GOAL[] = {{660, 660, 60, SQUARE, 110, 0}, {880, 880, 60, SQUARE, 110, 0}, {1320, 1760, 260, SQUARE, 120, 1}, END};
+
 static const Seg *const FX[S_COUNT] = {FX_STARTUP, FX_CLICK, FX_OPEN, FX_CLOSE, FX_MINIMIZE, FX_ERROR, FX_NOTIFY, FX_KEY, FX_TRASH, FX_MENU,
-                                       FX_BOUNCE, FX_BRICK, FX_LOSE, FX_WIN, FX_SHOOT, FX_EXPLODE, FX_REVEAL, FX_FLAG, FX_BOOM, FX_HIT};
+                                       FX_BOUNCE, FX_BRICK, FX_LOSE, FX_WIN, FX_SHOOT, FX_EXPLODE, FX_REVEAL, FX_FLAG, FX_BOOM, FX_HIT,
+                                       FX_TICK, FX_TOCK, FX_ALARM, FX_TIMER, FX_EAT, FX_HAPPY, FX_SAD, FX_ROLL, FX_GOAL};
 static const char *const NAMES[S_COUNT] = {"startup", "click", "open", "close", "minimize", "error", "notify", "key", "trash", "menu",
-                                           "bounce", "brick", "lose", "win", "shoot", "explode", "reveal", "flag", "boom", "hit"};
+                                           "bounce", "brick", "lose", "win", "shoot", "explode", "reveal", "flag", "boom", "hit",
+                                           "tick", "tock", "alarm", "timer", "eat", "happy", "sad", "roll", "goal"};
 
 const char *effectName(int e) { return e >= 0 && e < S_COUNT ? NAMES[e] : ""; }
 int effectByName(const char *n) {
