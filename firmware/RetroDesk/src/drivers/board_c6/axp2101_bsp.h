@@ -12,6 +12,6 @@ int  Axp2101_BatteryPercent();   // 0-100, -1 gdy brak danych
 bool Axp2101_IsCharging();
 bool Axp2101_UsbPowered();
 
-void Axp2101_EnablePwrKey();      // krótkie naciśnięcie PWR -> zdarzenie
-bool Axp2101_PwrShortPressed();   // czy PWR został krótko naciśnięty (od ostatniego sprawdzenia)
+void Axp2101_EnablePwrKey();      // short PWR press -> event
+bool Axp2101_PwrShortPressed();   // was PWR pressed briefly (since the last check)
 int  Axp2101_BattVoltage();       // mV, 0 gdy brak baterii

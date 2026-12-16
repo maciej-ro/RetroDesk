@@ -1,14 +1,14 @@
-# RetroDesk – plan kolejnych kroków
+# RetroDesk – roadmap
 
-Każdy krok kończy się działającą wersją (kompilacja dla ESP32-S3 + zrzuty z symulatora).
+Every step ends with a working version (builds for ESP32-C6 and ESP32-S3 + simulator screenshots).
 
-| Krok | Zakres | Stan |
+| Step | Scope | Status |
 |---|---|---|
-| 1 | Struktura projektu, płytki ESP32-C6 2.16 (rysowanie paskami) i ESP32-S3 2.41, canvas i fonty, window manager (okna, przesuwanie, minimalizacja, zamykanie), pulpit z ikonami, pasek zadań, menu Start z grupami, menu kontekstowe, motywy Retro/Modern/Custom, mysz BLE (parser HID), dotyk, boot screen, Calculator, System, Settings, About | ✅ 0.1.0 |
-| 2 | **Files** – menedżer karty SD (lista, ikony typów, kopiuj/wytnij/wklej, zmień nazwę, usuń, otwieranie plików), okna dialogowe, **klawiatura ekranowa**, przeglądarka tekstu, **Wi-Fi** (wybór sieci, hasło, zapamiętanie, czas z NTP), nowe logo | ✅ 0.2.0 |
-| 3 | **Web** (lekka przeglądarka tekstowa), **Text Edit**, **Startup**, **Screen Saver** (Starfield, Matrix, logo), **Paint**, **Sheet**, gry **Minesweeper / Breakout / Star Shooter**, **VScript** | ✅ 0.3.0 |
-| 4 | **Pictures** (JPEG/PNG/BMP, pełny ekran, pokaz slajdów), **dźwięki** systemowe i w grach (ES8311), poprawka resetu w Web | ✅ 0.4.0 |
-| 5 | **Music** (MP3 z karty, playlista, spectrum) i **Internet Radio** – na C6 kodek ES8311 z płytki, na S3 MAX98357A | |
-| 6 | Poprawki po testach na sprzęcie, tło pulpitu z karty SD (obrazek) w motywie Custom, formularze w przeglądarce (wyszukiwarki) | |
+| 1 | Project structure, ESP32-C6 2.16 (drawing in bands) and ESP32-S3 2.41 boards, canvas and fonts, window manager (windows, moving, minimizing, closing), desktop with icons, taskbar, Start menu with groups, context menu, Retro/Modern/Custom themes, BLE mouse (HID parser), touch, boot screen, Calculator, System, Settings, About | ✅ 0.1.0 |
+| 2 | **Files** – SD card manager (list, file type icons, copy/cut/paste, rename, delete, opening files), dialogs, **on-screen keyboard**, text viewer, **Wi-Fi** (network list, password, remembered network, NTP time), new logo | ✅ 0.2.0 |
+| 3 | **Web** (light text browser), **Text Edit**, **Startup**, **Screen Saver** (Starfield, Matrix, logo), **Paint**, **Sheet**, games **Minesweeper / Breakout / Star Shooter**, **VScript** | ✅ 0.3.0 |
+| 4 | **Pictures** (JPEG/PNG/BMP, full screen, slide show), desktop and game **sounds** (ES8311), Web reset fix | ✅ 0.4.0 |
+| 5 | **Music** (MP3 from the card, playlist, spectrum) and **Internet Radio** – ES8311 codec on the C6, MAX98357A on the S3 | |
+| 6 | Fixes after hardware tests, desktop wallpaper from the SD card in the Custom theme, forms in the browser (search boxes) | |
 
-Pomysły na później: zmiana rozmiaru okien, obsługa klawiatury BLE, zrzut ekranu na kartę SD, aktualizacja przez Wi-Fi.
+Ideas for later: resizable windows, BLE keyboard support, screenshots to the SD card, updates over Wi-Fi.

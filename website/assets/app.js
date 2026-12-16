@@ -10,7 +10,7 @@
     ["Wi-Fi", "Dom_5G", "0.02"], ["Desktop", "RetroDesk 0.4.0", "0.00"],
   ];
   const SHOTS = [
-    ["c6_26_desktop_all", "Pulpit"], ["c6_05_start_menu", "Menu Start"], ["c6_28_pictures_jpeg", "Pictures"],
+    ["c6_26_desktop_all", "Desktop"], ["c6_05_start_menu", "Start menu"], ["c6_28_pictures_jpeg", "Pictures"],
     ["c6_25_browser_page", "Web"], ["c6_19_breakout", "Breakout"], ["c6_10_files", "Files"],
     ["c6_21b_vscript_hello", "VScript"], ["c6_07_settings", "Settings"],
   ];

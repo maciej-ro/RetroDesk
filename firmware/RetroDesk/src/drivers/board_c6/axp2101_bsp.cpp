@@ -89,7 +89,7 @@ void Custom_PmicRegisterInit(void) {
   axp2101.setChargerConstantCurr(XPOWERS_AXP2101_CHG_CUR_500MA);
   axp2101.setChargerTerminationCurr(XPOWERS_AXP2101_CHG_ITERM_50MA);
 
-  // pomiar baterii dla wskaźnika na ekranie (ustawień ładowania nie zmieniamy)
+  // battery measurement for the on-screen indicator (charging settings are left unchanged)
   axp2101.enableBattDetection();
   axp2101.enableBattVoltageMeasure();
 }
@@ -110,7 +110,7 @@ void Axp2101_SetAldo3(uint8_t vol) {
   }
 }
 
-// krótkie naciśnięcie PWR jako zwykły przycisk (długie nadal wyłącza zasilanie)
+// a short PWR press works as a normal button (a long press still powers off)
 void Axp2101_EnablePwrKey() {
   axp2101.disableIRQ(XPOWERS_AXP2101_ALL_IRQ);
   axp2101.clearIrqStatus();
