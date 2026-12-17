@@ -3,6 +3,7 @@
 #include "../system/platform.h"
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 
 namespace snd {
 
@@ -256,6 +257,90 @@ bool render(int16_t *out, int frames) {
     out[i * 2] = out[i * 2 + 1] = (int16_t)mix;
   }
   return true;
+}
+
+// ---- music stream ---------------------------------------------------------------------------------
+// A mono ring buffer: the decoder task writes, the audio task reads (single producer, single consumer).
+static const int RING_FRAMES = 4096;   // 93 ms at 44.1 kHz, 8 KB
+static int16_t *sRing = nullptr;
+static volatile uint32_t sHead = 0, sTail = 0, sUnder = 0;
+static volatile int sRate = 0;
+static volatile bool sOpen = false;
+
+bool streamOpen(int rate) {
+  if (!hwOk || rate < 8000 || rate > 48000) return false;
+  if (micActive()) return false;
+  if (!sRing) sRing = (int16_t *)malloc(RING_FRAMES * 2);   // kept once allocated
+  if (!sRing) return false;
+  sTail = sHead;
+  sRate = rate;
+  sOpen = true;
+  return true;
+}
+void streamClose() {
+  sOpen = false;
+  sRate = 0;
+}
+bool streaming() { return sOpen; }
+int streamRate() { return sRate; }
+int outputRate() { return sOpen ? sRate : SAMPLE_RATE; }
+int streamQueued() { return sOpen ? (int)(sHead - sTail) : 0; }
+void streamFlush() { sTail = sHead; }
+uint32_t streamUnderruns() { return sUnder; }
+
+int streamWrite(const int16_t *pcm, int frames, int channels, int timeoutMs) {
+  if (!sOpen) return 0;
+  int done = 0;
+  uint32_t t0 = plat::millis();
+  while (done < frames) {
+    int room = RING_FRAMES - (int)(sHead - sTail);
+    if (room <= 0) {
+      if ((int)(plat::millis() - t0) >= timeoutMs) break;
+      plat::delayMs(2);
+      continue;
+    }
+    int n = frames - done < room ? frames - done : room;
+    uint32_t h = sHead;
+    for (int i = 0; i < n; i++) {
+      int32_t v = channels == 2 ? ((int32_t)pcm[(done + i) * 2] + pcm[(done + i) * 2 + 1]) >> 1 : pcm[done + i];
+      sRing[(h + i) % RING_FRAMES] = (int16_t)v;
+    }
+    sHead = h + n;   // publish after the samples are written
+    done += n;
+  }
+  return done;
+}
+
+bool renderOut(int16_t *out, int frames, int rate) {
+  if (!sOpen && rate == SAMPLE_RATE) return render(out, frames);
+  // effects: rendered at 16 kHz and stretched to the output rate (nearest sample is fine for beeps)
+  static int16_t fx[2 * 400];   // 160 output frames at 8 kHz need 320
+  static uint32_t frac = 0;
+  uint32_t need = (frac + (uint32_t)frames * SAMPLE_RATE);
+  int n16 = need / (uint32_t)rate;
+  frac = need % (uint32_t)rate;
+  if (n16 > 400) n16 = 400;
+  bool fxOn = n16 > 0 && render(fx, n16);
+  bool any = fxOn;
+  int32_t mg = masterPct * masterPct * 256 / 10000;   // music volume: 0..256, full scale at 100 %
+  uint32_t t = sTail, h = sHead;
+  bool streamOn = sOpen;
+  for (int i = 0; i < frames; i++) {
+    int32_t v = fxOn ? fx[(i * n16 / frames) * 2] : 0;
+    if (streamOn) {
+      if (t != h) {
+        v += (int32_t)sRing[t % RING_FRAMES] * mg / 256;
+        t++;
+        any = true;
+      } else if (i == 0)
+        sUnder = sUnder + 1;
+    }
+    if (v > 32767) v = 32767;
+    if (v < -32768) v = -32768;
+    out[i * 2] = out[i * 2 + 1] = (int16_t)v;
+  }
+  if (streamOn) sTail = t;
+  return any;
 }
 
 }  // namespace snd

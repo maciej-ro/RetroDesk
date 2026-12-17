@@ -45,6 +45,7 @@ bool hwBegin() { return true; }   // the simulator "has" a speaker; sim_main can
 static bool simMicOn = false;
 static double micPhase = 0;
 bool micAvailable() { return true; }
+bool micActive() { return simMicOn; }
 bool micStart() { return simMicOn = true; }
 int micRead(int16_t *mono, int n, int) {
   if (!simMicOn) return 0;
@@ -70,6 +71,7 @@ bool hwRead(float raw[3]) {
 }  // namespace motion
 
 namespace plat {
+bool startTask(void (*)(void *), void *, uint32_t, int, const char *) { return false; }
 static std::map<std::string, int> ints;
 static std::map<std::string, std::string> strs;
 uint32_t millis() { return simClock; }
@@ -198,3 +200,77 @@ bool fetchDone() {
 }
 FetchResult &fetchResult() { return fres; }
 }  // namespace net
+
+// ---- streaming network in the simulator -------------------------------------------------------------
+// "Radio": any http address streams sim_sd/Music/Pixel Sunrise.mp3 in a loop with ICY titles
+// injected every 16000 bytes. Addresses with "aac" answer as an AAC stream (to test the error).
+// The radio-browser directory answers with sim_web/radiobrowser.json.
+#include "../firmware/RetroDesk/src/core/system/netio.h"
+namespace netio {
+struct Conn {
+  FILE *f = nullptr;
+  int metaint = 0, left = 0, songNo = 0;
+  bool loop = false;
+  std::string pending;   // metadata block waiting to be sent
+};
+Conn *open(const char *url, Info &info, bool icy) {
+  info = Info();
+  snprintf(info.url, sizeof(info.url), "%s", url);
+  Conn *c = new Conn();
+  if (strstr(url, "radio-browser")) {
+    c->f = fopen("sim_web/radiobrowser.json", "rb");
+    snprintf(info.contentType, sizeof(info.contentType), "application/json");
+  } else {
+    c->f = fopen("sim_sd/Music/Pixel Sunrise.mp3", "rb");
+    c->loop = true;
+    snprintf(info.contentType, sizeof(info.contentType), strstr(url, "aac") ? "audio/aacp" : "audio/mpeg");
+    snprintf(info.name, sizeof(info.name), "Sim FM");
+    info.bitrate = 128;
+    if (icy) c->metaint = info.metaint = 16000;
+    c->left = c->metaint;
+  }
+  if (!c->f) {
+    delete c;
+    info.status = 404;
+    snprintf(info.error, sizeof(info.error), "The server answered 404");
+    return nullptr;
+  }
+  info.status = 200;
+  return c;
+}
+int read(Conn *c, uint8_t *buf, int max, int) {
+  if (!c) return -1;
+  int out = 0;
+  while (out < max) {
+    if (c->metaint && c->left == 0) {
+      if (c->pending.empty()) {
+        static const char *songs[] = {"Chip Żółw - Nocna jazda", "RetroDesk Band - Pixel Sunrise", "Kosmiczne Bity - 8-bit Lato"};
+        std::string m = std::string("StreamTitle='") + songs[(c->songNo++ / 3) % 3] + "';StreamUrl='';";
+        while (m.size() % 16) m += '\0';
+        c->pending = std::string(1, (char)(m.size() / 16)) + m;
+      }
+      int n = std::min((int)c->pending.size(), max - out);
+      memcpy(buf + out, c->pending.data(), n);
+      c->pending.erase(0, n);
+      out += n;
+      if (c->pending.empty()) c->left = c->metaint;
+      continue;
+    }
+    int want = max - out;
+    if (c->metaint && want > c->left) want = c->left;
+    int n = (int)fread(buf + out, 1, want, c->f);
+    if (n <= 0) {
+      if (!c->loop) return out ? out : -1;
+      fseek(c->f, 0, SEEK_SET);
+      continue;
+    }
+    out += n;
+    if (c->metaint) c->left -= n;
+  }
+  return out;
+}
+void close(Conn *c) {
+  if (c && c->f) fclose(c->f);
+  delete c;
+}
+}  // namespace netio

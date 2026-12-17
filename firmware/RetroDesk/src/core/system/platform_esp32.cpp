@@ -117,5 +117,24 @@ void saveTimeToRtc() {
 }
 const char *displayName() { return display::name(); }
 
+struct TaskStart {
+  void (*fn)(void *);
+  void *arg;
+};
+static void taskTrampoline(void *p) {
+  TaskStart ts = *(TaskStart *)p;
+  delete (TaskStart *)p;
+  ts.fn(ts.arg);   // everything fn created is gone when it returns
+  vTaskDelete(nullptr);
+}
+bool startTask(void (*fn)(void *), void *arg, uint32_t stackBytes, int priority, const char *name) {
+  TaskStart *ts = new TaskStart{fn, arg};
+  if (xTaskCreate(taskTrampoline, name, stackBytes, ts, priority, nullptr) != pdPASS) {
+    delete ts;
+    return false;
+  }
+  return true;
+}
+
 }  // namespace plat
 #endif

@@ -33,6 +33,22 @@ int effectByName(const char *name);  // -1 if unknown
 static const int SAMPLE_RATE = 16000;
 bool render(int16_t *out, int frames);
 
+// Music stream (MP3 player, radio): PCM at any sample rate. While a stream is open the driver
+// runs at that rate and the effects are stretched to it. The speaker is mono, so stereo is mixed down.
+bool streamOpen(int sampleRate);   // false without a speaker or while the microphone is in use
+void streamClose();
+bool streaming();
+int streamRate();
+// Queue `frames` frames (`channels` = 1 or 2, interleaved). Waits up to timeoutMs for room;
+// returns the number of frames taken.
+int streamWrite(const int16_t *pcm, int frames, int channels, int timeoutMs);
+int streamQueued();                // frames waiting to be played
+void streamFlush();                // drop what is queued (seek, next track)
+uint32_t streamUnderruns();
+int outputRate();                  // what the driver should run at now
+// For the driver: like render(), at `rate` (effects + stream). Returns false when silent.
+bool renderOut(int16_t *out, int frames, int rate);
+
 // Microphone (16 kHz mono). micStart() returns false when the board has none.
 bool micAvailable();
 bool micStart();
@@ -41,4 +57,5 @@ void micStop();
 
 // Implemented by the board driver (drivers/audio) or the simulator.
 bool hwBegin();
+bool micActive();
 }  // namespace snd

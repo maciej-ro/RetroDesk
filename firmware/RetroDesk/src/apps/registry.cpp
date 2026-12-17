@@ -27,6 +27,8 @@ App *create_tuner();
 App *create_noise();
 App *create_pet();
 App *create_alarm();
+App *create_music();
+App *create_radio();
 
 static const AppInfo APPS[] = {
     // id          title            group             icon            create             w    h    single resizable
@@ -48,8 +50,8 @@ static const AppInfo APPS[] = {
     {"pictures", "Pictures",      GROUP_MEDIA,      &ICON_IMAGE,    create_imageview,  460, 400, true,  false},
     {"tuner",    "Tuner",         GROUP_MEDIA,      &ICON_TUNER,    create_tuner,      400, 420, true,  false},
     {"noise",    "Noise Meter",   GROUP_MEDIA,      &ICON_NOISE,    create_noise,      440, 380, true,  false},
-    {"music",    "Music",         GROUP_MEDIA,      &ICON_MUSIC,    nullptr,           0,   0,   true,  false},
-    {"radio",    "Internet Radio",GROUP_MEDIA,      &ICON_RADIO,    nullptr,           0,   0,   true,  false},
+    {"music",    "Music",         GROUP_MEDIA,      &ICON_MUSIC,    create_music,      440, 380, true,  false},
+    {"radio",    "Internet Radio",GROUP_MEDIA,      &ICON_RADIO,    create_radio,      440, 380, true,  false},
     {"system",   "System",        GROUP_SYSTEM,     &ICON_COMPUTER, create_sysinfo,    372, 340, true,  false},
     {"settings", "Settings",      GROUP_SYSTEM,     &ICON_GEAR,     create_settings,   380, 400, true,  false},
     {"wifi",     "Wi-Fi",         GROUP_SYSTEM,     &ICON_WIFI,     create_wifi,       400, 380, true,  false},

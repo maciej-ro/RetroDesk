@@ -160,10 +160,26 @@ void micPower(bool on) {
   }
 }
 
+// Sample rate change (music): the codec's DAC oversampling differs above 16 kHz (Espressif's
+// coefficient table: dac_osr 0x20 up to 16 kHz, 0x10 above); MCLK stays 256 x fs.
+int curRate = snd::SAMPLE_RATE;
+void setRate(int r) {
+  i2s_channel_disable(tx);
+  i2s_std_clk_config_t clk = I2S_STD_CLK_DEFAULT_CONFIG((uint32_t)r);
+  clk.mclk_multiple = I2S_MCLK_MULTIPLE_256;
+  esp_err_t e = i2s_channel_reconfig_std_clock(tx, &clk);
+  wr(0x04, (rd(0x04) & 0x80) | (r > 16000 ? 0x10 : 0x20));
+  i2s_channel_enable(tx);
+  curRate = r;
+  Serial.printf("[snd] output %d Hz%s\n", r, e == ESP_OK ? "" : " (clock change failed)");
+}
+
 void audioTask(void *) {
   static int16_t buf[FRAMES * 2];
   for (;;) {
-    snd::render(buf, FRAMES);
+    int r = snd::outputRate();
+    if (r != curRate) setRate(r);
+    snd::renderOut(buf, FRAMES, r);
     size_t written = 0;
     i2s_channel_write(tx, buf, sizeof(buf), &written, portMAX_DELAY);
   }
@@ -202,10 +218,11 @@ bool hwBegin() {
   }
   micOk = micInit();
   Serial.printf("[snd] microphone %s\n", micOk ? "ES7210 ready" : "not found");
-  return xTaskCreate(audioTask, "audio", 3072, nullptr, 3, nullptr) == pdPASS;
+  return xTaskCreate(audioTask, "audio", 3072, nullptr, 5, nullptr) == pdPASS;
 }
 
 bool micAvailable() { return micOk; }
+bool micActive() { return micOn; }
 
 // A capture task fills a ring buffer, so apps can read without waiting.
 static const int RING = 8192;
@@ -240,6 +257,7 @@ static void micLoop(void *) {
 bool micStart() {
   if (!micOk) return false;
   if (micOn) return true;
+  if (streaming()) return false;   // the music runs the clocks at its own rate
   if (!ring) ring = (int16_t *)malloc(RING * 2);
   if (!ring) return false;
   micPower(true);
@@ -280,6 +298,7 @@ void micStop() {
 namespace snd {
 bool hwBegin() { return false; }
 bool micAvailable() { return false; }
+bool micActive() { return false; }
 bool micStart() { return false; }
 int micRead(int16_t *, int, int) { return 0; }
 void micStop() {}

@@ -50,4 +50,7 @@ const char *boardName();
 const char *fsRoot();   // where the SD card is mounted ("/sd" on the board)
 void saveTimeToRtc();   // after NTP: store the system time in the RTC
 const char *displayName();
+// Run fn(arg) in a background task (the task ends when fn returns). Returns false when no task
+// could be started – in the simulator always, the caller then runs the work itself.
+bool startTask(void (*fn)(void *), void *arg, uint32_t stackBytes, int priority, const char *name);
 }  // namespace plat

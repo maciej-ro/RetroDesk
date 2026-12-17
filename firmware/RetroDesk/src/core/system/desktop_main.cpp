@@ -8,6 +8,7 @@
 #include "net.h"
 
 void alarm_poll();   // apps/alarm
+void music_poll();   // apps/music
 
 namespace desktop {
 
@@ -31,6 +32,7 @@ void loopOnce() {
   }
   net::poll();
   alarm_poll();   // the alarm clock rings even when its window is closed
+  music_poll();   // next song while the Music window is minimized
   wm::tick(plat::millis());
   wm::render();
 }

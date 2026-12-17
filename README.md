@@ -6,6 +6,7 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 **Project website and in-browser installer (Chrome / Edge): https://maciej-ro.github.io/RetroDesk/**
 
+![Music](docs/c6_43_music.png) ![Internet Radio](docs/c6_47_radio_playing.png)
 ![Desktop](docs/c6_26_desktop_all.png) ![FlipTimer](docs/c6_31_flip_focus.png)
 ![Pixel the Pet](docs/c6_38_pet.png) ![Sunrise alarm](docs/c6_40_sunrise.png)
 ![Tuner](docs/c6_35_tuner.png) ![Pictures](docs/c6_28_pictures_jpeg.png)
@@ -18,7 +19,14 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 ## Status
 
-**Step 5 (this version, 0.5.0):** apps that use the board's motion sensor and microphone
+**Step 6 (this version, 0.6.0):** music
+
+- **Music** – an MP3 player for the SD card (the `Music` folder by default). Tap a song: the other songs of that folder become the queue. Previous / play-pause / stop / next, **shuffle**, **repeat** (all / one), a seek bar, volume, song title, artist and album from ID3 tags (also Polish letters), bitrate and sample rate, LED level meters. Plays on while the window is minimized; closing it stops the music. MP3 files opened in Files play here.
+- **Internet Radio** – MP3 internet stations with the **current song title** (ICY metadata). Tabs: **Favourites** (the file `radio.txt` on the card: `Name | address` per line – created with a few stations on first start), **Poland** and **World** (the most listened MP3 stations from the free [radio-browser.info](https://www.radio-browser.info/) directory), **Search** by name. The star adds or removes the playing station. Handles redirects and `.m3u` / `.pls` playlists, buffers about 2 s, reconnects when the stream drops. AAC-only stations are not supported yet (the app says so).
+- Under the hood: the fixed-point **Helix MP3 decoder** (the C6 has no FPU) in a background task that only exists while music plays; the ES8311 driver now switches its sample rate (8–48 kHz) and mixes the desktop sounds into the music; a streaming HTTP(S) client for endless streams.
+- The S3 2.41 board has no speaker of its own, so Music and Radio say "no speaker" there.
+
+**Step 5 (0.5.0):** apps that use the board's motion sensor and microphone
 
 - **FlipTimer** – a Pomodoro timer (25 / 5 / 15 min, right-click Focus for 50). **Flip mode** shows it full screen and is controlled by turning the board: standing on its bottom edge = focus, right edge = short break, left edge = long break, upside down or lying flat = pause, face down = pause and quiet; the picture turns with the board. Counts focus sessions per day.
 - **Alarm Clock** with a sunrise – days of the week, snooze, and 5–30 minutes before the alarm the screen slowly turns from a night sky into a sunrise while the brightness rises. Tap = stop (then a "good morning" screen with the date), wheel / right button = snooze. Runs in the background; *Test* shows a 20-second sunrise.
@@ -47,8 +55,6 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 - **Screen Saver** – Starfield, Matrix, spinning logo; idle time 1–30 min, preview.
 - **Startup** – choose the apps that open after power-on.
 
-**Music (MP3) and Internet Radio** are next – the speaker driver is already there.
-
 **Step 2 (0.2.0):**
 
 - **Files** – an SD card file manager: browse folders, copy / cut / paste (background copy with progress), rename, delete (with a question), new folder, right-click menu, wheel and scroll bar, middle button = folder up. Text files (.txt, .md, .csv, .json, .vs…) open in the text viewer.
@@ -69,9 +75,9 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 - touch as a backup pointer (tap = left button),
 - apps: **Calculator**, **System** (CPU, RAM, PSRAM, temperature, battery, SD card, mouse), **Settings** (theme, brightness, volume, pointer speed, "forget mouse"), **About**.
 
-Music and Internet Radio are already in the Start menu (greyed out) – see the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
+What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-**Testing status:** version 0.3 runs on the C6 board (desktop, apps, games). What is new in 0.4.0 and 0.5.0 (sound, microphone, motion sensor, Pictures, the new apps) has been checked in the simulator and is waiting for a test on the board. The S3 2.41 build compiles but has not been tested yet. If something goes wrong, look at the log in the Serial Monitor (115200).
+**Testing status:** version 0.3 runs on the C6 board (desktop, apps, games). What is new in 0.4.0–0.6.0 (sound, microphone, motion sensor, Pictures, Music, Radio, the new apps) has been checked in the simulator and is waiting for a test on the board. The S3 2.41 build compiles but has not been tested yet. If something goes wrong, look at the log in the Serial Monitor (115200).
 
 ## Hardware
 
@@ -92,7 +98,7 @@ Mouse: any **Bluetooth LE** mouse (the ESP32-C6 and ESP32-S3 have no Bluetooth C
 Board selection: `firmware/RetroDesk/src/config/board.h` – when compiling for the ESP32-C6 the 2.16 board is picked automatically, for the ESP32-S3 the 2.41 V1 board (for V2 define `RD_BOARD_AMOLED_241_V2`). Another board is added in the same file and in `drivers/`.
 
 ### What no PSRAM on the ESP32-C6 means
-A 480×480 image would take 450 KB – almost all of the C6's memory. So on the C6 RetroDesk keeps no image in memory: every changed area is redrawn in bands of 24 lines (two 23 KB buffers – one is being sent to the display while the other is drawn). Windows move like in old systems: a dotted outline follows the pointer and the window jumps there when you release the button. The heavier planned apps (internet radio, MP3) will be simpler on the C6 than on the S3.
+A 480×480 image would take 450 KB – almost all of the C6's memory. So on the C6 RetroDesk keeps no image in memory: every changed area is redrawn in bands of 24 lines (two 23 KB buffers – one is being sent to the display while the other is drawn). Windows move like in old systems: a dotted outline follows the pointer and the window jumps there when you release the button. Music and the radio use about 70–120 KB while they play (decoder, buffers, the TLS session for https streams) and give it back when they stop.
 
 ## Flashing the ready-made firmware
 
@@ -148,6 +154,7 @@ Runs the real desktop code with a scripted mouse and saves screenshots to `sim/s
 | XPowersLib 0.3.x | AXP2101 PMIC (C6 board) | MIT |
 | GFX Library for Arduino 1.7.0 | RM690B0 panel driver (S3 board) | BSD |
 | JPEGDEC 1.8.5, PNGdec 1.1.7 (Larry Bank) | JPEG and PNG decoding – **bundled** in `src/third_party`, nothing to install | Apache-2.0 (+ zlib) |
+| Helix MP3 decoder (RealNetworks, via pschatzmann/arduino-libhelix) | MP3 decoding in fixed point – **bundled** in `src/third_party/helix_mp3` | RPSL / RCSL |
 
 ## Layout
 
@@ -174,7 +181,7 @@ RetroDesk/
 │     │  ├─ power/             battery, PCF85063 RTC, IO expander
 │     │  ├─ audio/             ES8311 speaker + ES7210 microphone, I2S (C6 board)
 │     │  └─ motion/            QMI8658 accelerometer (C6 board)
-│     ├─ third_party/          JPEGDEC and PNGdec decoders
+│     ├─ third_party/          JPEGDEC, PNGdec and Helix MP3 decoders
 │     └─ apps/                 fliptimer, alarm, tuner, noise, pet, level, imageview, browser, textedit, paint, sheet, games, vscript, saver, startup,
 │                              files, viewer, wifi, calculator, sysinfo, settings, about, registry.cpp
 ├─ sim/                        PC simulator (the same core/apps files)
@@ -238,4 +245,4 @@ Commands: `print`, `window`, `cls`, `rect`, `fill`, `line`, `circle`, `disc`, `t
 
 ## Licenses
 
-RetroDesk code: MIT. JPEGDEC and PNGdec decoders (Larry Bank): Apache-2.0, zlib: zlib license. Inter, VT323 and Silkscreen fonts: SIL Open Font License 1.1. The name and idea are inspired by V OS from volosprojects.net – RetroDesk is a separate implementation written from scratch.
+RetroDesk code: MIT. JPEGDEC and PNGdec decoders (Larry Bank): Apache-2.0, zlib: zlib license. Helix MP3 decoder: RealNetworks Public Source License / Community Source License (see `src/third_party/helix_mp3`). Inter, VT323 and Silkscreen fonts: SIL Open Font License 1.1. The name and idea are inspired by V OS from volosprojects.net – RetroDesk is a separate implementation written from scratch.

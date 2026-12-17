@@ -127,8 +127,68 @@ static int soundsWav(const char *path) {
   return 0;
 }
 
+// Decode an MP3 through the player engine and write what the speaker would get (mono WAV)
+#include "../firmware/RetroDesk/src/core/audio/player.h"
+static int mp3Wav(const char *in, const char *outPath) {
+  snd::begin();
+  snd::setVolume(100);
+  player::playFile(in);
+  std::vector<int16_t> all;
+  int16_t blk[160 * 2];
+  int rate = 0;
+  for (int guard = 0; guard < 2000000; guard++) {
+    player::pump(1, false);
+    while (snd::streamQueued() > 0) {
+      rate = snd::outputRate();
+      snd::renderOut(blk, 160, rate);
+      for (int i = 0; i < 160; i++) all.push_back(blk[i * 2]);
+    }
+    if (player::state() == player::ENDED || player::state() == player::FAILED) break;
+  }
+  player::Info pi;
+  player::info(pi);
+  printf("state %d  title '%s'  artist '%s'  album '%s'  %d Hz %d ch %d kbps  dur %u ms  pos %u ms  err '%s'\n", pi.state, pi.title, pi.artist, pi.album,
+         pi.sampleRate, pi.channels, pi.bitrate, pi.durMs, pi.posMs, pi.error);
+  FILE *f = fopen(outPath, "wb");
+  uint32_t n = all.size() * 2, sr = rate ? rate : 44100, br = sr * 2, v;
+  uint16_t s;
+  fwrite("RIFF", 1, 4, f); v = 36 + n; fwrite(&v, 4, 1, f); fwrite("WAVEfmt ", 1, 8, f);
+  v = 16; fwrite(&v, 4, 1, f); s = 1; fwrite(&s, 2, 1, f); fwrite(&s, 2, 1, f);
+  fwrite(&sr, 4, 1, f); fwrite(&br, 4, 1, f); s = 2; fwrite(&s, 2, 1, f); s = 16; fwrite(&s, 2, 1, f);
+  fwrite("data", 1, 4, f); fwrite(&n, 4, 1, f); fwrite(all.data(), 2, all.size(), f);
+  fclose(f);
+  printf("wrote %s (%zu samples)\n", outPath, all.size());
+  return 0;
+}
+
 int main(int argc, char **argv) {
   const char *only = argc > 1 ? argv[1] : nullptr;
+  if (only && !strcmp(only, "mp3")) return mp3Wav(argv[2], argv[3]);
+  if (only && !strcmp(only, "playertest")) {   // seek, end of file, radio titles, a non-MP3 stream
+    snd::begin();
+    player::Info pi;
+    player::playFile("sim_sd/Music/Pixel Sunrise.mp3");
+    player::pump(200);
+    player::seek(0.5f);
+    player::pump(3);
+    player::info(pi);
+    printf("after seek: pos %u of %u ms\n", pi.posMs, pi.durMs);
+    for (int i = 0; i < 20000 && player::state() != player::ENDED; i++) player::pump(1);
+    player::info(pi);
+    printf("end: state %d pos %u ended-flag %d\n", pi.state, pi.posMs, player::takeEnded());
+    player::playUrl("http://sim/radio", "");
+    for (int i = 0; i < 3000; i++) player::pump(1);
+    player::info(pi);
+    printf("radio: state %d station '%s' title '%s' buffer %d%%\n", pi.state, pi.station, pi.title, pi.bufferPct);
+    player::playUrl("http://sim/aac", "AAC test");
+    player::pump(5);
+    player::info(pi);
+    printf("aac: state %d err '%s'\n", pi.state, pi.error);
+    player::stop();
+    player::pump(2);
+    printf("stopped: state %d streaming %d\n", player::state(), snd::streaming());
+    return 0;
+  }
   if (only && !strcmp(only, "sounds")) return soundsWav(argc > 2 ? argv[2] : "shots/sounds.wav");
   if (only && (!strcmp(only, "c6") || !strcmp(only, "webfuzz"))) {   // ESP32-C6 board: 480x480, no frame buffer (strip rendering)
     simC6 = true;
@@ -166,7 +226,7 @@ int main(int argc, char **argv) {
   boot::progress(85);
   simClock += 20;
   boot::step("Wi-Fi", true, "Dom_5G");
-  boot::step("Desktop", true, "RetroDesk 0.5.0");
+  boot::step("Desktop", true, "RetroDesk 0.6.0");
   boot::progress(100);
   shot("01_boot");
   screen::showCursor(true);
@@ -430,6 +490,53 @@ int main(int argc, char **argv) {
       frame(4);
     }
     closeAll();
+  }
+  // Step 6: Music and Internet Radio
+  {
+    auto closeAll = []() {
+      for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
+      frame();
+    };
+    auto run = [](int n) {
+      for (int i = 0; i < n; i++) {
+        player::pump(6);
+        frame();
+      }
+    };
+    closeAll();
+    remove("sim_sd/radio.txt");
+    Window *mw = wm::openById("music");
+    frame(2);
+    Rect mc = mw->client();
+    click(mc.x + 120, mc.y + 212 + 2 + 2 * 30 + 15);   // "Pixel Sunrise"
+    run(140);
+    shot("43_music");
+    click(mc.x + 54 + 26, mc.y + 142 + 19);   // pause
+    run(10);
+    shot("44_music_paused");
+    closeAll();
+    Window *rw = wm::openById("radio");
+    frame(2);
+    Rect rc = rw->client();
+    shot("45_radio_favourites");
+    click(rc.x + 120, rc.y + 188 + 2 + 16);   // first favourite
+    run(60);
+    shot("46_radio_buffering");
+    run(400);
+    shot("47_radio_playing");
+    click(rc.x + 6 + (rc.w - 12) / 4 + 40, rc.y + 154 + 15);   // "Poland" tab
+    run(10);
+    shot("48_radio_poland");
+    click(rc.x + 120, rc.y + 188 + 2 + 16);   // "Radio Kosmos"
+    run(300);
+    click(rc.x + 66 + 23, rc.y + 110 + 19);   // star: add to favourites
+    run(4);
+    click(rc.x + 40, rc.y + 154 + 15);         // "Favourites" tab
+    run(4);
+    shot("49_radio_star");
+    closeAll();
+    run(20);
+    remove("sim_sd/radio.txt");
   }
   for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
   frame(2);
