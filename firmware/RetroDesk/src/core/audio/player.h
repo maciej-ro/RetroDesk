@@ -28,6 +28,10 @@ struct Info {
   int bitrate;             // kbit/s
   int sampleRate, channels;
   int bufferPct;           // radio: how full the network buffer is
+  int refillPct;           // radio: playback (re)starts when the buffer reaches this
+  int bufferKB;            // radio: buffer size
+  int netKbps;             // radio: what the network delivered in the last 5 s
+  uint32_t dropouts;       // radio: times the buffer ran empty
 };
 void info(Info &out);
 State state();

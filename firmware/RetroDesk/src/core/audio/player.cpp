@@ -49,6 +49,10 @@ static uint64_t framesOut = 0;
 static int rate = 0, chans = 0, kbps = 0, badFrames = 0, reconnects = 0;
 static int metaint = 0, metaLeft = 0;
 static uint32_t lastData = 0, lastPublish = 0;
+// radio statistics (Serial log every 5 s, and shown in the Radio window)
+static uint32_t statT0 = 0, statBytes = 0, statFrames = 0, statDecMs = 0, underruns = 0;
+static int inKbps = 0;
+static int refillPct = 40;   // start after 40 % of the buffer; after each drop-out wait for more
 static char title[96], artist[64], album[64], station[64], source[200], error[64];
 
 static const int MIN_FRAME_BYTES = 1800;   // more than the largest MP3 frame (1441 bytes)
@@ -154,6 +158,10 @@ static void publish(bool changed) {
   i.sampleRate = rate;
   i.channels = chans;
   i.bufferPct = cap ? (wr - rd) * 100 / cap : 0;
+  i.refillPct = refillPct;
+  i.bufferKB = cap / 1024;
+  i.netKbps = inKbps;
+  i.dropouts = underruns;
   plat::lock();
   pub = i;
   if (changed) chg = chg + 1;
@@ -186,6 +194,9 @@ static void resetCounters() {
   hasToc = false;
   audioStart = audioLen = 0;
   metaint = metaLeft = 0;
+  statT0 = statBytes = statFrames = statDecMs = underruns = 0;
+  inKbps = 0;
+  refillPct = 40;
 }
 
 static void fail(const char *msg) {
@@ -199,7 +210,10 @@ static void fail(const char *msg) {
 static bool allocCommon(int bufBytes) {
   if (!dec) dec = MP3InitDecoder();
   if (!pcm) pcm = (int16_t *)malloc(2 * 1152 * sizeof(int16_t));
-  for (int b = bufBytes; b >= 8192 && !buf; b -= 8192) buf = (uint8_t *)malloc(b), cap = buf ? b : 0;
+  // leave ~24 KB for Wi-Fi / TLS and the desktop
+  for (int b = bufBytes; b >= 8192 && !buf; b -= 8192)
+    if (b == 8192 || (size_t)b + 24576 <= plat::bigAllocMax()) buf = (uint8_t *)malloc(b), cap = buf ? b : 0;
+  if (buf) plat::log("[player] buffer %d KB", cap / 1024);
   if (!dec || !pcm || !buf) {
     fail("Not enough memory to play");
     return false;
@@ -325,7 +339,7 @@ static void openUrl(const char *url, const char *name) {
   publish(true);
   reconnects = 0;
   if (!connectStream()) return;
-  if (!allocCommon(32768)) return;
+  if (!allocCommon(49152)) return;   // up to 3 s at 128 kbit/s
   st = BUFFERING;
   publish(true);
 }
@@ -344,7 +358,7 @@ static int readFull(uint8_t *p, int n, int timeoutMs) {
 
 // Network bytes -> buffer, with the ICY metadata blocks taken out
 static void readNet() {
-  for (int loops = 0; loops < 8; loops++) {
+  for (int loops = 0; loops < 16; loops++) {
     int room = cap - wr;
     if (room < 512 || srcEnd) return;
     if (metaint && metaLeft == 0) {
@@ -379,6 +393,7 @@ static void readNet() {
     }
     if (n == 0) return;
     wr += n;
+    statBytes += n;
     if (metaint) metaLeft -= n;
     lastData = plat::millis();
   }
@@ -439,7 +454,7 @@ static bool decodeStep() {
   int avail = wr - rd;
   if (kind_ == RADIO) {
     if (st == BUFFERING) {
-      if (avail >= cap * 6 / 10 || (srcEnd && avail > 0)) {
+      if (avail >= cap * refillPct / 100 || (srcEnd && avail > 0)) {
         st = PLAYING;
         publish(true);
       } else {
@@ -448,6 +463,9 @@ static bool decodeStep() {
       }
     }
     if (avail < MIN_FRAME_BYTES && !srcEnd) {   // the network fell behind: buffer again
+      underruns++;
+      if (refillPct < 90) refillPct += 25;   // a longer cushion next time
+      plat::log("[player] buffer empty (%u), refilling to %d%% of %d KB, network %d kbit/s", (unsigned)underruns, refillPct, cap / 1024, inKbps);
       st = BUFFERING;
       publish(true);
       return false;
@@ -473,7 +491,10 @@ static bool decodeStep() {
   if (firstFrame && kind_ == LOCAL) parseXing(buf + rd, avail);
   unsigned char *p = buf + rd;
   int left = avail;
+  uint32_t td = plat::millis();
   int err = MP3Decode(dec, &p, &left, pcm, 0);
+  statDecMs += plat::millis() - td;
+  statFrames++;
   if (err == ERR_MP3_INDATA_UNDERFLOW) {
     if (srcEnd) finishFile();
     else if (avail >= 4096) rd++;
@@ -529,6 +550,17 @@ static bool decodeStep() {
     if (kind_ == RADIO) readNet();
   }
   framesOut += frames;
+  uint32_t nowS = plat::millis();
+  if (nowS - statT0 >= 5000) {
+    if (statT0) {
+      inKbps = (int)((uint64_t)statBytes * 8 / (nowS - statT0));
+      if (kind_ == RADIO)
+        plat::log("[player] network %d kbit/s (stream %d), buffer %d%% of %d KB, decode %u ms/frame, drop-outs %u", inKbps, kbps, (wr - rd) * 100 / cap,
+                  cap / 1024, statFrames ? (unsigned)(statDecMs / statFrames) : 0, (unsigned)underruns);
+    }
+    statT0 = nowS;
+    statBytes = statFrames = statDecMs = 0;
+  }
   if (infoChanged || plat::millis() - lastPublish > 250) publish(infoChanged);
   return true;
 }

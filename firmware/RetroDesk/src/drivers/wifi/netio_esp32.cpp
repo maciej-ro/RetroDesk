@@ -15,13 +15,20 @@
 namespace netio {
 
 struct Conn {
+  bool counted = false;   // counts as an open stream (Wi-Fi power save is off)
   WiFiClient *cli = nullptr;
   WiFiClientSecure *tls = nullptr;
   WiFiClient *plain = nullptr;
 };
 
+// Wi-Fi modem sleep (the Arduino default) wakes the radio only every few beacons: round trips
+// grow to 100-300 ms and a TCP stream gets barely 128 kbit/s through – the radio kept
+// re-buffering. While a stream is open the modem stays awake.
+static int openStreams = 0;
+
 static void freeConn(Conn *c) {
   if (!c) return;
+  if (c->counted && --openStreams == 0) WiFi.setSleep(true);
   if (c->cli) c->cli->stop();
   delete c->tls;
   delete c->plain;
@@ -125,7 +132,9 @@ Conn *open(const char *urlIn, Info &info, bool icy) {
     } else
       c->cli = c->plain = new WiFiClient();
     Serial.printf("[netio] %s  heap %u\n", url, (unsigned)ESP.getFreeHeap());
+    if (openStreams == 0) WiFi.setSleep(false);   // also faster connecting / TLS handshakes
     if (!c->cli->connect(u.host, u.port, 8000)) {
+      if (openStreams == 0) WiFi.setSleep(true);
       freeConn(c);
       info.status = -3;
       snprintf(info.error, sizeof(info.error), "Cannot connect to %.40s", u.host);
@@ -183,6 +192,8 @@ Conn *open(const char *urlIn, Info &info, bool icy) {
       snprintf(url, sizeof(url), "%s", next);
       continue;
     }
+    c->counted = true;
+    if (openStreams++ == 0) WiFi.setSleep(false);
     return c;
   }
   snprintf(info.error, sizeof(info.error), "Too many redirects");

@@ -329,9 +329,14 @@ class RadioApp : public App {
   const char *statusText(char *b, int n) const {
     switch (pi.state) {
       case player::CONNECTING: return "Connecting…";
-      case player::BUFFERING: snprintf(b, n, "Buffering %d%%", pi.bufferPct * 100 / 60 > 100 ? 100 : pi.bufferPct * 100 / 60); return b;
+      case player::BUFFERING: {
+        int pct = pi.refillPct ? pi.bufferPct * 100 / pi.refillPct : 0;
+        snprintf(b, n, "Buffering %d%%", pct > 100 ? 100 : pct);
+        return b;
+      }
       case player::PLAYING:
-        snprintf(b, n, "%d kbps  %d kHz  %s", pi.bitrate, pi.sampleRate / 1000, pi.channels == 2 ? "stereo" : "mono");
+        if (pi.dropouts) snprintf(b, n, "%d kbps  buf %d%%  net %d", pi.bitrate, pi.bufferPct, pi.netKbps);
+        else snprintf(b, n, "%d kbps  %d kHz  %s", pi.bitrate, pi.sampleRate / 1000, pi.channels == 2 ? "stereo" : "mono");
         return b;
       case player::PAUSED: return "Stopped";
       case player::FAILED: return pi.error;
@@ -399,7 +404,7 @@ class RadioApp : public App {
       const char *stx = mine ? statusText(b, sizeof(b)) : "";
       c.textAligned(Rect(L.x + 14, L.y + 66, L.w - 200, 24), stx, font_ui, pi.state == player::FAILED ? hex565(0xF07070) : deck::lcdMid(), ALIGN_LEFT);
       if (mine && pi.state == player::BUFFERING) {
-        int pct = pi.bufferPct * 100 / 60;
+        int pct = pi.refillPct ? pi.bufferPct * 100 / pi.refillPct : 0;
         pct = pct > 100 ? 100 : pct;
         Rect pb(L.right() - 172, L.y + 72, 158, 12);
         c.rect(pb, deck::lcdMid());
