@@ -9,6 +9,11 @@
 #include <ctype.h>
 #include <unistd.h>
 #include <algorithm>
+#ifdef ARDUINO
+#include <esp_vfs_fat.h>
+#else
+#include <sys/statvfs.h>
+#endif
 #include <string>
 
 namespace fsx {
@@ -214,6 +219,18 @@ CopyJob::~CopyJob() {
   if (in) fclose((FILE *)in);
   if (out) fclose((FILE *)out);
   free(buf);
+}
+
+bool space(uint64_t &total, uint64_t &freeBytes) {
+#ifdef ARDUINO
+  return esp_vfs_fat_info(root(), &total, &freeBytes) == ESP_OK;
+#else
+  struct statvfs v;
+  if (statvfs(root(), &v)) return false;
+  total = (uint64_t)v.f_blocks * v.f_frsize;
+  freeBytes = (uint64_t)v.f_bavail * v.f_frsize;
+  return true;
+#endif
 }
 
 }  // namespace fsx

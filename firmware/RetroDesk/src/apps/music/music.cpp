@@ -28,7 +28,7 @@ struct Queue {
   int repeat = 0;   // 0 off, 1 all, 2 one
 } Q;
 
-bool isMp3(const char *name) { return !strcmp(fsx::ext(name), "mp3"); }
+bool isMp3(const char *name) { return !strcmp(fsx::ext(name), "mp3") || !strcmp(fsx::ext(name), "wav"); }
 
 void loadFolder(const char *dir, std::vector<std::string> &out) {
   out.clear();
@@ -281,7 +281,7 @@ class MusicApp : public App {
       });
       if (!sdOk) c.textAligned(Rect(list.r.x, list.r.y + 20, list.r.w, 24), "No SD card", font_ui_b, cur.textDim);
       else if (items.empty() || (items.size() == 1 && !strcmp(items[0].name, "..")))
-        c.textWrap(Rect(list.r.x + 16, list.r.y + 40, list.r.w - 32, 80), "No MP3 files here. Copy songs to the Music folder on the SD card.", font_ui,
+        c.textWrap(Rect(list.r.x + 16, list.r.y + 40, list.r.w - 32, 80), "No MP3 or WAV files here. Copy songs to the Music folder on the SD card.", font_ui,
                    cur.textDim);
     }
   }

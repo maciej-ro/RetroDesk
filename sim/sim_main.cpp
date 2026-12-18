@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
+#include <math.h>
 #include "../firmware/RetroDesk/src/core/system/net.h"
 
 extern uint32_t simClock;
@@ -129,6 +130,8 @@ static int soundsWav(const char *path) {
 
 // Decode an MP3 through the player engine and write what the speaker would get (mono WAV)
 #include "../firmware/RetroDesk/src/core/audio/player.h"
+#include "../firmware/RetroDesk/src/core/audio/recorder.h"
+#include "../firmware/RetroDesk/src/core/system/fs.h"
 static int mp3Wav(const char *in, const char *outPath) {
   snd::begin();
   snd::setVolume(100);
@@ -138,10 +141,12 @@ static int mp3Wav(const char *in, const char *outPath) {
   int rate = 0;
   for (int guard = 0; guard < 2000000; guard++) {
     player::pump(1, false);
-    while (snd::streamQueued() > 0) {
+    bool last = player::state() == player::ENDED || player::state() == player::FAILED;
+    while (snd::streamQueued() >= (last ? 1 : 160) || (player::state() == player::PLAYING && snd::streamQueued() >= 4000)) {
       rate = snd::outputRate();
+      int q = snd::streamQueued();
       snd::renderOut(blk, 160, rate);
-      for (int i = 0; i < 160; i++) all.push_back(blk[i * 2]);
+      for (int i = 0; i < (q < 160 ? q : 160); i++) all.push_back(blk[i * 2]);
     }
     if (player::state() == player::ENDED || player::state() == player::FAILED) break;
   }
@@ -164,6 +169,22 @@ static int mp3Wav(const char *in, const char *outPath) {
 int main(int argc, char **argv) {
   const char *only = argc > 1 ? argv[1] : nullptr;
   if (only && !strcmp(only, "mp3")) return mp3Wav(argv[2], argv[3]);
+  if (only && !strcmp(only, "rectest")) {   // record PCM and ADPCM, then play both back
+    snd::begin();
+    for (int f = 0; f < 2; f++) {
+      const char *path = f ? "/tmp/rec_adpcm.wav" : "/tmp/rec_pcm.wav";
+      recorder::start(path, f ? recorder::ADPCM : recorder::PCM16, false);
+      for (int i = 0; i < 100; i++) recorder::pump(1);   // 100 x 512 samples = 3.2 s
+      recorder::stop();
+      recorder::Status rs;
+      recorder::status(rs);
+      printf("%s: %u ms, %u bytes, err '%s'\n", path, rs.ms, rs.bytes, rs.error);
+      char out[64];
+      snprintf(out, sizeof(out), "/tmp/rec_play%d.wav", f);
+      mp3Wav(path, out);
+    }
+    return 0;
+  }
   if (only && !strcmp(only, "playertest")) {   // seek, end of file, radio titles, a non-MP3 stream
     snd::begin();
     player::Info pi;
@@ -226,7 +247,7 @@ int main(int argc, char **argv) {
   boot::progress(85);
   simClock += 20;
   boot::step("Wi-Fi", true, "Dom_5G");
-  boot::step("Desktop", true, "RetroDesk 0.6.0");
+  boot::step("Desktop", true, "RetroDesk 0.7.0");
   boot::progress(100);
   shot("01_boot");
   screen::showCursor(true);
@@ -537,6 +558,68 @@ int main(int argc, char **argv) {
     closeAll();
     run(20);
     remove("sim_sd/radio.txt");
+  }
+  // Step 7: Recorder, Wi-Fi Transfer, System Update, StreamPad
+  {
+    auto closeAll = []() {
+      for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
+      frame();
+    };
+    auto recRun = [](int n) {
+      for (int i = 0; i < n; i++) {
+        recorder::pump(2);
+        frame();
+      }
+    };
+    closeAll();
+    fsx::removeAll("sim_sd/Recordings");
+    remove("sim_sd/streampad.txt");
+    Window *rw = wm::openById("recorder");
+    frame(2);
+    Rect rc = rw->client();
+    shot("50_recorder_empty");
+    simMicHz = 180;
+    simMicLevel = 0.5f;
+    click(rc.x + 6 + 32, rc.y + 124 + 23);   // record
+    for (int i = 0; i < 90; i++) {
+      simMicLevel = 0.15f + 0.45f * (float)fabs(sin(i * 0.21));   // speech-like level changes
+      recRun(1);
+    }
+    shot("51_recorder_recording");
+    click(rc.x + 6 + 32, rc.y + 124 + 23);   // stop
+    frame(2);
+    click(rc.x + 6 + 32, rc.y + 124 + 23);   // a second, short one
+    recRun(30);
+    click(rc.x + 6 + 32, rc.y + 124 + 23);
+    frame(2);
+    shot("52_recorder_list");
+    simMicHz = 110;
+    simMicLevel = 0.25f;
+    closeAll();
+    wm::openById("transfer");
+    frame(3);
+    shot("53_transfer");
+    closeAll();
+    Window *uw = wm::openById("update");
+    frame(2);
+    Rect uc = uw->client();
+    click(uc.x + 14 + 85, uc.y + 86 + 17);   // check
+    frame(3);
+    shot("54_update");
+    closeAll();
+    Window *pw = wm::openById("pad");
+    frame(2);
+    Rect pc = pw->client();
+    shot("55_streampad_media");
+    click(pc.x + 6 + (pc.w - 12) / 5 + 30, pc.y + 40 + 15);   // "Meetings"
+    frame(2);
+    shot("56_streampad_meetings");
+    click(pc.x + 6 + 4 * (pc.w - 12) / 5 + 30, pc.y + 40 + 15);   // own page from streampad.txt
+    frame(2);
+    shot("57_streampad_custom");
+    closeAll();
+    fsx::removeAll("sim_sd/Recordings");
+    remove("sim_sd/streampad.txt");
   }
   for (Window *x : std::vector<Window *>(wm::windows())) wm::close(x);
   frame(2);

@@ -6,6 +6,7 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 **Project website and in-browser installer (Chrome / Edge): https://maciej-ro.github.io/RetroDesk/**
 
+![Recorder](docs/c6_51_recorder_recording.png) ![StreamPad](docs/c6_56_streampad_meetings.png)
 ![Music](docs/c6_43_music.png) ![Internet Radio](docs/c6_47_radio_playing.png)
 ![Desktop](docs/c6_26_desktop_all.png) ![FlipTimer](docs/c6_31_flip_focus.png)
 ![Pixel the Pet](docs/c6_38_pet.png) ![Sunrise alarm](docs/c6_40_sunrise.png)
@@ -19,7 +20,16 @@ Main board: **Waveshare ESP32-C6-Touch-AMOLED-2.16** (480×480). Also supported:
 
 ## Status
 
-**Step 6 (this version, 0.6.0):** music
+**Step 7 (this version, 0.7.0):** recorder, files over Wi-Fi, updates over Wi-Fi, StreamPad
+
+> **Install 0.7.0 once with the USB cable** (the web installer, `tools\flash_firmware.bat` or the Arduino IDE): the ESP32-C6 version now has a second program slot for updates (new partition table, 2 × 3 MB). Settings, the Wi-Fi password and the SD card stay. After that, new versions install over Wi-Fi.
+
+- **Recorder** (Media) – a dictaphone: a big red button, pause, a live waveform and timer, recordings as WAV files in `Recordings` on the card, named with the date and time. **Best** quality (16-bit, 16 kHz, ~115 MB per hour) or **Long** (IMA ADPCM, ~29 MB per hour – opens in VLC, Windows and most players). **Voice only** (VOX) records only while someone speaks (it keeps the 250 ms before the voice and stops 2 s after it). Microphone **Near / Normal / Room** (24 / 30 / 36 dB). The list plays, renames and deletes recordings. Recording goes on while the window is minimized; the music stops while recording (the microphone and the speaker share the audio clocks). Music now plays WAV files too.
+- **Wi-Fi Transfer** (System) – shows an address and a 6-digit code. Open the address in a browser on the computer (or `http://retrodesk.local`): browse the SD card, **upload** files (several at once, drag and drop, with progress), download, rename, delete, make folders – no more taking the card out. A second tab installs a **firmware file**. The server runs only while the window is open, and only with the code (a new one each time).
+- **System Update** (System) – checks the project website for a newer version and installs it over Wi-Fi (written into the second program slot and checked before the switch, so a broken download cannot brick the board).
+- **StreamPad** (Utilities) – the board as a **Bluetooth keyboard** for the computer: 12 big keys per page. Pages: **Media** (play/pause, volume, …), **Meetings** (Teams / Zoom / Meet mic, camera, hand, leave), **Desktop** (copy, paste, lock, snip, task view …), **OBS** (F13–F24 to assign in OBS hotkeys) and **your own page** from `streampad.txt` on the card (created with an example the first time: `Label | ctrl+shift+m`). Pair "RetroDesk" in the computer's Bluetooth settings.
+
+**Step 6 (0.6.0):** music
 
 - **Music** – an MP3 player for the SD card (the `Music` folder by default). Tap a song: the other songs of that folder become the queue. Previous / play-pause / stop / next, **shuffle**, **repeat** (all / one), a seek bar, volume, song title, artist and album from ID3 tags (also Polish letters), bitrate and sample rate, LED level meters. Plays on while the window is minimized; closing it stops the music. MP3 files opened in Files play here.
 - **Internet Radio** – MP3 internet stations with the **current song title** (ICY metadata). Tabs: **Favourites** (the file `radio.txt` on the card: `Name | address` per line – created with a few stations on first start), **Poland** and **World** (the most listened MP3 stations from the free [radio-browser.info](https://www.radio-browser.info/) directory), **Search** by name. The star adds or removes the playing station. Handles redirects and `.m3u` / `.pls` playlists, buffers about 2 s, reconnects when the stream drops. AAC-only stations are not supported yet (the app says so).
@@ -129,7 +139,7 @@ Easiest: open https://maciej-ro.github.io/RetroDesk/#install in Chrome or Edge o
    - **GFX Library for Arduino** (moononournation) – 1.7.0 (S3 board).
 3. Open `firmware/RetroDesk/RetroDesk.ino`.
 4. Board settings:
-   - **ESP32-C6 2.16:** *ESP32C6 Dev Module*, Flash Size **16MB**, Partition Scheme **Huge APP (3MB No OTA/1MB SPIFFS)**, USB CDC On Boot **Enabled**.
+   - **ESP32-C6 2.16:** *ESP32C6 Dev Module*, Flash Size **16MB**, USB CDC On Boot **Enabled**. The partition table comes from `firmware/RetroDesk/partitions.csv` (2 × 3 MB program slots for updates over Wi-Fi + 9.9 MB FAT), whatever the Partition Scheme menu says – Flash Size must be 16MB.
    - **ESP32-S3 2.41:** *ESP32S3 Dev Module*, PSRAM **OPI PSRAM**, Flash Size **16MB**, Partition Scheme **16M Flash (3MB APP/9.9MB FATFS)**, USB CDC On Boot **Enabled**. For V2 define `RD_BOARD_AMOLED_241_V2` in `src/config/board.h`.
 
 ### PlatformIO

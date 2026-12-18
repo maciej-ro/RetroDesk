@@ -96,7 +96,7 @@ uint8_t mr(uint8_t reg) {
   return v;
 }
 uint8_t micClockReg = 0x3F;
-const uint8_t MIC_GAIN = 10;   // 30 dB (3 dB steps)
+uint8_t MIC_GAIN = 10;   // 30 dB (3 dB steps)
 
 void micSelect() {   // MIC1 and MIC2 on SDOUT1 (left / right), no TDM
   for (int i = 0; i < 4; i++) mw(0x43 + i, mr(0x43 + i) & ~0x10);
@@ -283,6 +283,13 @@ int micRead(int16_t *mono, int maxSamples, int timeoutMs) {
   ringTail = ringTail + n;
   return n;
 }
+void micGain(int db) {
+  int code = db / 3;
+  MIC_GAIN = code < 0 ? 0 : code > 12 ? 12 : code;
+  if (!micOk) return;
+  mw(0x43, (mr(0x43) & 0xE0) | 0x10 | MIC_GAIN);
+  mw(0x44, (mr(0x44) & 0xE0) | 0x10 | MIC_GAIN);
+}
 void micStop() {
   if (!micOn) return;
   micRun = false;
@@ -299,6 +306,7 @@ namespace snd {
 bool hwBegin() { return false; }
 bool micAvailable() { return false; }
 bool micActive() { return false; }
+void micGain(int) {}
 bool micStart() { return false; }
 int micRead(int16_t *, int, int) { return 0; }
 void micStop() {}

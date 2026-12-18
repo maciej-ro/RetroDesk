@@ -398,7 +398,7 @@ class RadioApp : public App {
       plat::getStr("radioName", last, sizeof(last), "");
       const char *st = mine ? pi.station : last[0] ? last : "Internet Radio";
       deck::marquee(c, Rect(L.x + 14, L.y + 8, L.w - 28, 28), st, font_ui_b, mine ? deck::lcdOn() : deck::lcdMid(), now);
-      const char *song = !snd::available() ? "This board has no speaker" : mine && pi.title[0] ? pi.title : mine ? "" : net::state() == net::CONNECTED ? "Pick a station below" : "Connect to Wi-Fi first (System › Wi-Fi)";
+      const char *song = !snd::available() ? "This board has no speaker" : mine && pi.title[0] ? pi.title : mine ? "" : net::state() == net::CONNECTED ? "Pick a station below" : "Connect to Wi-Fi first (System > Wi-Fi)";
       deck::marquee(c, Rect(L.x + 14, L.y + 38, L.w - 28, 26), song, font_ui, deck::lcdOn(), now);
       char b[64];
       const char *stx = mine ? statusText(b, sizeof(b)) : "";

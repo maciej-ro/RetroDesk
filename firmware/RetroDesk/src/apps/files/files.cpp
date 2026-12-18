@@ -137,7 +137,7 @@ class FilesApp : public App {
       std::string u = std::string("file://") + p;
       browser_open(u.c_str());
     } else if (!strcmp(x, "jpg") || !strcmp(x, "jpeg") || !strcmp(x, "png") || !strcmp(x, "bmp")) imageview_open(p);
-    else if (!strcmp(x, "mp3")) music_open(p);
+    else if (!strcmp(x, "mp3") || !strcmp(x, "wav")) music_open(p);
     else if (isText(items[i].name)) textedit_open(p);
     else wm::message("Files", "There is no app for this file type yet.");
   }

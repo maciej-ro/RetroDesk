@@ -8,6 +8,7 @@
 // and read a copy of the state (Info) – both under plat::lock().
 #include "player.h"
 #include "sound.h"
+#include "adpcm.h"
 #include "../system/platform.h"
 #include "../system/netio.h"
 #include "../../third_party/helix_mp3/mp3dec.h"
@@ -48,6 +49,8 @@ static bool hasToc = false;
 static uint64_t framesOut = 0;
 static int rate = 0, chans = 0, kbps = 0, badFrames = 0, reconnects = 0;
 static int metaint = 0, metaLeft = 0;
+// WAV files (the recorder's): 1 = PCM 16-bit, 0x11 = IMA ADPCM, 0 = not a WAV (MP3)
+static int wavFmt = 0, wavCh = 1, wavRate = 0, wavBlock = 0, wavSpb = 0;
 static uint32_t lastData = 0, lastPublish = 0;
 // radio statistics (Serial log every 5 s, and shown in the Radio window)
 static uint32_t statT0 = 0, statBytes = 0, statFrames = 0, statDecMs = 0, underruns = 0;
@@ -150,7 +153,10 @@ static void publish(bool changed) {
   uint64_t played = framesOut > (uint64_t)queued ? framesOut - queued : 0;
   i.posMs = rate ? (uint32_t)(played * 1000 / rate) : 0;
   i.durMs = 0;
-  if (kind_ == LOCAL) {
+  if (kind_ == LOCAL && wavFmt && wavRate) {
+    uint64_t total = wavFmt == 1 ? (uint64_t)audioLen / (wavCh * 2) : (uint64_t)audioLen / wavBlock * wavSpb;
+    i.durMs = (uint32_t)(total * 1000 / wavRate);
+  } else if (kind_ == LOCAL) {
     if (xingFrames && rate) i.durMs = (uint32_t)((uint64_t)xingFrames * (rate >= 32000 ? 1152 : 576) * 1000 / rate);
     else if (kbps) i.durMs = (uint32_t)((uint64_t)audioLen * 8 / kbps);
   }
@@ -194,6 +200,7 @@ static void resetCounters() {
   hasToc = false;
   audioStart = audioLen = 0;
   metaint = metaLeft = 0;
+  wavFmt = 0;
   statT0 = statBytes = statFrames = statDecMs = underruns = 0;
   inKbps = 0;
   refillPct = 40;
@@ -280,6 +287,52 @@ static void readTags(long fileSize) {
   if (audioLen < 0) audioLen = 0;
 }
 
+// RIFF/WAVE: find "fmt " and "data". Returns false for a WAV this player cannot play;
+// true for a playable WAV (wavFmt set) or a file that is not a WAV at all.
+static bool readWav(long fileSize) {
+  uint8_t h[12];
+  fseek(fp, 0, SEEK_SET);
+  if (fread(h, 1, 12, fp) != 12 || memcmp(h, "RIFF", 4) || memcmp(h + 8, "WAVE", 4)) return true;
+  long pos = 12;
+  bool haveFmt = false;
+  while (pos + 8 <= fileSize) {
+    uint8_t c[8];
+    fseek(fp, pos, SEEK_SET);
+    if (fread(c, 1, 8, fp) != 8) break;
+    uint32_t len = c[4] | c[5] << 8 | c[6] << 16 | (uint32_t)c[7] << 24;
+    if (!memcmp(c, "fmt ", 4) && len >= 16) {
+      uint8_t f[20] = {0};
+      if (fread(f, 1, len < 20 ? len : 20, fp) < 16) break;
+      int tag = f[0] | f[1] << 8, bits = f[14] | f[15] << 8;
+      wavCh = f[2] | f[3] << 8;
+      wavRate = f[4] | f[5] << 8 | f[6] << 16;
+      wavBlock = f[12] | f[13] << 8;
+      wavSpb = len >= 20 ? (f[18] | f[19] << 8) : 0;
+      if (tag == 1 && bits == 16 && (wavCh == 1 || wavCh == 2)) wavFmt = 1;
+      else if (tag == 0x11 && wavCh == 1 && wavBlock >= 8 && wavBlock <= 1024) {
+        wavFmt = 0x11;
+        if (!wavSpb) wavSpb = (wavBlock - 4) * 2 + 1;
+      } else {
+        copyStr(error, sizeof(error), "Only 16-bit PCM and IMA ADPCM (mono) WAV files play");
+        return false;
+      }
+      haveFmt = true;
+    } else if (!memcmp(c, "data", 4) && haveFmt) {
+      audioStart = pos + 8;
+      audioLen = len;
+      if (audioStart + audioLen > fileSize) audioLen = fileSize - audioStart;   // still being written
+      if (wavRate < 8000 || wavRate > 48000) {
+        copyStr(error, sizeof(error), "Unsupported WAV sample rate");
+        return false;
+      }
+      return true;
+    }
+    pos += 8 + len + (len & 1);
+  }
+  copyStr(error, sizeof(error), "Damaged WAV file");
+  return false;
+}
+
 static void openFile(const char *path) {
   closeAll();
   resetCounters();
@@ -290,7 +343,11 @@ static void openFile(const char *path) {
   if (!fp) return fail("Cannot open the file");
   fseek(fp, 0, SEEK_END);
   long size = ftell(fp);
-  readTags(size);
+  if (!readWav(size)) {
+    fail(error[0] ? error : "Unsupported WAV file");
+    return;
+  }
+  if (!wavFmt) readTags(size);
   if (!title[0]) {   // file name without folder and extension
     const char *b = strrchr(path, '/');
     copyStr(title, sizeof(title), b ? b + 1 : path);
@@ -449,8 +506,35 @@ static void reconnect() {
   publish(true);
 }
 
+static bool output(int frames, int nChans, int srate, int frameKbps);
+
+// One piece of a WAV file: up to 1152 PCM frames or one ADPCM block
+static bool wavStep() {
+  int avail = wr - rd;
+  int frameBytes = wavFmt == 1 ? wavCh * 2 : wavBlock;
+  int want = wavFmt == 1 ? 1152 * frameBytes : wavBlock;
+  if (avail < want && !srcEnd) return false;
+  if (avail < frameBytes) {
+    finishFile();
+    return false;
+  }
+  int frames;
+  if (wavFmt == 1) {
+    int nb = (avail < want ? avail : want) / frameBytes * frameBytes;
+    memcpy(pcm, buf + rd, nb);   // the buffer may not be 2-byte aligned
+    rd += nb;
+    frames = nb / frameBytes;
+  } else {
+    frames = adpcm::decodeBlock(buf + rd, wavBlock, pcm);
+    rd += wavBlock;
+  }
+  int k = wavFmt == 1 ? wavRate * wavCh * 16 / 1000 : wavRate * wavBlock * 8 / wavSpb / 1000;
+  return output(frames, wavCh, wavRate, k);
+}
+
 // Decode one frame. Returns true if it did something.
 static bool decodeStep() {
+  if (wavFmt) return wavStep();
   int avail = wr - rd;
   if (kind_ == RADIO) {
     if (st == BUFFERING) {
@@ -514,25 +598,30 @@ static bool decodeStep() {
   MP3FrameInfo fi;
   MP3GetLastFrameInfo(dec, &fi);
   if (fi.nChans < 1 || fi.outputSamps <= 0) return true;
-  if (!snd::streaming() || snd::streamRate() != fi.samprate) {
-    if (!snd::streamOpen(fi.samprate)) {
+  return output(fi.outputSamps / fi.nChans, fi.nChans, fi.samprate, fi.bitrate / 1000);
+}
+
+// Decoded PCM in pcm[] -> the speaker (shared by MP3 and WAV)
+static bool output(int frames, int nChans, int srate, int frameKbps) {
+  if (!snd::streaming() || snd::streamRate() != srate) {
+    if (!snd::streamOpen(srate)) {
       fail(snd::available() ? "The microphone is in use: close Tuner / Noise Meter" : "This board has no speaker");
       return false;
     }
   }
-  bool infoChanged = firstFrame || rate != fi.samprate;
-  rate = fi.samprate;
-  chans = fi.nChans;
-  int frameKbps = fi.bitrate / 1000;
+  bool infoChanged = firstFrame || rate != srate;
+  rate = srate;
+  chans = nChans;
   if (kind_ == LOCAL) {
-    if (xingFrames)   // VBR: the average over the whole file
+    if (wavFmt)
+      kbps = frameKbps;
+    else if (xingFrames)   // VBR: the average over the whole file
       kbps = (int)((uint64_t)audioLen * 8 * rate / ((uint64_t)xingFrames * (rate >= 32000 ? 1152 : 576) * 1000));
     else if (firstFrame)
       kbps = frameKbps;
   } else if (!kbps)
     kbps = frameKbps;   // radio: icy-br if the server sent it
   firstFrame = false;
-  int frames = fi.outputSamps / fi.nChans;
   int pl = 0, pr = 0;
   for (int i = 0; i < frames; i++) {
     int a = pcm[i * chans], b = chans == 2 ? pcm[i * chans + 1] : a;
@@ -576,6 +665,10 @@ static void doSeek(float f) {
     off = (long)((a + (b - a) * (f * 100 - i)) / 256.0f * audioLen);
   } else
     off = (long)(f * audioLen);
+  if (wavFmt) {   // whole frames / blocks
+    int unit = wavFmt == 1 ? wavCh * 2 : wavBlock;
+    off -= off % unit;
+  }
   fseek(fp, audioStart + off, SEEK_SET);
   rd = wr = 0;
   srcEnd = draining = false;

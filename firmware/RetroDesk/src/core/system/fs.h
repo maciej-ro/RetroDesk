@@ -23,6 +23,7 @@ const char *baseName(const char *path);
 void parent(char *path);                              // cut the last component (not above root)
 const char *ext(const char *name);                    // lower-case extension without the dot, "" if none
 void sizeText(uint64_t bytes, char *out, size_t n);   // "1.2 MB"
+bool space(uint64_t &total, uint64_t &freeBytes);     // of the card
 
 // Copying runs in small steps so the desktop stays responsive (call step() from a tick)
 class CopyJob {

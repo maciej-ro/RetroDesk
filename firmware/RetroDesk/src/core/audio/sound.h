@@ -54,6 +54,7 @@ bool micAvailable();
 bool micStart();
 int micRead(int16_t *mono, int maxSamples, int timeoutMs);   // samples read (blocks up to timeoutMs)
 void micStop();
+void micGain(int db);   // microphone preamp: 0..37 dB in 3 dB steps (default 30)
 
 // Implemented by the board driver (drivers/audio) or the simulator.
 bool hwBegin();

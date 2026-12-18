@@ -1,3 +1,3 @@
 #pragma once
-#define RD_VERSION "0.6.1"
-#define RD_VERSION_NOTE "step 6"
+#define RD_VERSION "0.7.0"
+#define RD_VERSION_NOTE "step 7"

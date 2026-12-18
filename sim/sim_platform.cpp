@@ -60,6 +60,7 @@ int micRead(int16_t *mono, int n, int) {
   return n;
 }
 void micStop() { simMicOn = false; }
+void micGain(int) {}
 }  // namespace snd
 
 namespace motion {
@@ -274,3 +275,46 @@ void close(Conn *c) {
   delete c;
 }
 }  // namespace netio
+
+// ---- web panel and updater in the simulator (for the screenshots) -----------------------------------
+#include "../firmware/RetroDesk/src/core/system/webpanel.h"
+#include "../firmware/RetroDesk/src/core/system/updater.h"
+namespace webpanel {
+static bool on = false;
+bool start() { return on = true; }
+void stop() { on = false; }
+bool running() { return on; }
+const char *code() { return "482915"; }
+const char *address() { return "http://192.168.1.50/"; }
+void stats(Stats &o) {
+  o = Stats();
+  o.requests = 14;
+  snprintf(o.last, sizeof(o.last), "Received Pixel Sunrise.mp3");
+  snprintf(o.transfer, sizeof(o.transfer), "holiday_photos.zip");
+  o.done = 3400000;
+  o.total = 5600000;
+}
+}  // namespace webpanel
+namespace updater {
+static State s = IDLE;
+bool canUpdate() { return true; }
+void check() { s = LATEST; }
+void install() {}
+State state() { return s; }
+const char *latest() { return "0.7.0"; }
+const char *notes() { return ""; }
+int progress() { return 0; }
+const char *error() { return ""; }
+const char *partitionNote() { return "app0"; }
+bool newer(const char *, const char *) { return false; }
+}  // namespace updater
+#include "../firmware/RetroDesk/src/core/system/blekbd.h"
+namespace blekbd {
+static uint32_t n = 0;
+bool begin() { return true; }
+bool started() { return true; }
+bool connected() { return true; }
+void key(uint8_t mods, uint8_t usage) { printf("[kbd] key mods %02x usage %02x\n", mods, usage), n++; }
+void media(uint16_t usage) { printf("[kbd] media %03x\n", usage), n++; }
+uint32_t sent() { return n; }
+}  // namespace blekbd

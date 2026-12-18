@@ -41,3 +41,7 @@ extern const Icon ICON_TUNER;
 extern const Icon ICON_NOISE;
 extern const Icon ICON_MARBLE;
 extern const Icon ICON_PET;
+extern const Icon ICON_RECORDER;
+extern const Icon ICON_TRANSFER;
+extern const Icon ICON_UPDATE;
+extern const Icon ICON_STREAMPAD;
