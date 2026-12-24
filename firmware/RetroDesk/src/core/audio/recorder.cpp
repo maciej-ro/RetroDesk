@@ -4,6 +4,7 @@
 #include "player.h"
 #include "sound.h"
 #include "../system/platform.h"
+#include "../gfx/display.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,6 +42,7 @@ static void put32(uint8_t *p, uint32_t v) { put16(p, v & 0xFFFF), put16(p + 2, v
 static int headerSize() { return fmt == PCM16 ? 44 : 60; }
 
 static void writeHeader() {
+  display::BusGuard bus;
   uint8_t h[60];
   uint32_t dataBytes = bytes;
   memcpy(h, "RIFF", 4);
@@ -95,6 +97,7 @@ static void publish() {
 }
 
 static bool writeSamples(const int16_t *p, int n) {
+  display::BusGuard bus;   // the SD card shares the display's bus on the C6
   if (fmt == PCM16) {
     size_t w = fwrite(p, 2, n, fp);
     bytes += w * 2;
@@ -125,7 +128,10 @@ static void finish() {
     samples -= need;   // the fact chunk counts only real samples
   }
   writeHeader();
-  fclose(fp);
+  {
+    display::BusGuard bus;
+    fclose(fp);
+  }
   fp = nullptr;
   free(pre);
   pre = nullptr;
@@ -179,7 +185,10 @@ static void process(const int16_t *buf, int n) {
   }
   if (samples - lastHeader >= (uint32_t)RATE * 3) {   // every 3 s: a valid file even if the power goes
     writeHeader();
-    fflush(fp);
+    {
+      display::BusGuard bus;
+      fflush(fp);
+    }
     lastHeader = samples;
   }
 }
@@ -228,7 +237,11 @@ bool start(const char *path, Format f, bool useVox) {
     publish();
     return false;
   }
-  fp = fopen(path, "wb");
+  {
+    display::BusGuard bus;
+    fp = fopen(path, "wb");
+    if (fp) setvbuf(fp, nullptr, _IOFBF, 4096);   // fewer, larger writes to the card
+  }
   if (!fp) {
     snd::micStop();
     snprintf(err, sizeof(err), "Cannot create the file (SD card?)");

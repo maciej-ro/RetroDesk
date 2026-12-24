@@ -161,6 +161,7 @@ void moveCursor(int x, int y) {
     paint(old);
     paint(now);
   }
+  display::sync();
 }
 
 void setCursor(CursorShape s) {

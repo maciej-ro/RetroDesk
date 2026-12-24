@@ -3,6 +3,7 @@
 // Rendering model: every change marks a "dirty" rectangle. render() redraws only those
 // rectangles into the frame buffer (desktop -> windows bottom to top -> taskbar -> menus)
 // and sends them to the display (screen::paint). The mouse cursor is an overlay.
+#include "../gfx/display.h"
 #include "wm.h"
 #include "../audio/sound.h"
 #include "../gfx/screen.h"
@@ -1031,6 +1032,7 @@ void render() {
   std::vector<Rect> list;
   list.swap(dirty);
   for (const Rect &d : list) screen::paint(d);
+  display::sync();   // nothing left on the bus: apps may use the SD card right after (C6: same bus)
 }
 
 void setScreenSaver(int idleMinutes, int kind) {

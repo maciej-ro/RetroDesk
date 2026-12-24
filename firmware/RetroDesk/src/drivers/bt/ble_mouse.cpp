@@ -13,6 +13,7 @@
 #include "hid_parser.h"
 #include "../../core/input/input.h"
 #include <NimBLEDevice.h>
+#include "../../core/system/blekbd.h"
 
 namespace blemouse {
 
@@ -152,6 +153,7 @@ bool begin() {
   NimBLEDevice::init("RetroDesk");
   NimBLEDevice::setSecurityAuth(true, false, true);   // bonding, no MITM, secure connections
   NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
+  blekbd::prepare();   // the StreamPad keyboard service must exist before any scan or connection
   input::setMouseState(input::MOUSE_SEARCHING);
   // Runs on core 0; the desktop runs on core 1
   return xTaskCreatePinnedToCore(task, "blemouse", 6144, nullptr, 2, nullptr, 0) == pdPASS;

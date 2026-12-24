@@ -7,6 +7,7 @@
 #include "../../core/audio/player.h"
 #include "../../core/audio/recorder.h"
 #include "../../core/audio/sound.h"
+#include "../../core/gfx/display.h"
 #include "../../core/system/fs.h"
 #include "../../core/system/platform.h"
 #include "../../core/ui/bigtext.h"
@@ -30,6 +31,7 @@ struct Rec {
 
 // length of a WAV file from its header (works for files that are still being written)
 uint32_t wavLength(const char *path, uint32_t fileSize) {
+  display::BusGuard bus;
   FILE *f = fopen(path, "rb");
   if (!f) return 0;
   uint8_t h[64];

@@ -36,6 +36,7 @@ namespace display {
 static esp_lcd_panel_handle_t panel = nullptr;
 static esp_lcd_panel_io_handle_t io = nullptr;
 static SemaphoreHandle_t done = nullptr;
+static SemaphoreHandle_t busMtx = nullptr;   // display <-> SD card (same SPI bus)
 static volatile bool busy = false;
 
 static const sh8601_lcd_init_cmd_t INIT[] = {
@@ -58,12 +59,14 @@ static const sh8601_lcd_init_cmd_t INIT[] = {
 
 static bool onDone(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *) {
   BaseType_t woken = pdFALSE;
+  busy = false;
   xSemaphoreGiveFromISR(done, &woken);
   return woken == pdTRUE;
 }
 
 bool begin() {
   done = xSemaphoreCreateBinary();
+  busMtx = xSemaphoreCreateRecursiveMutex();
   spi_bus_config_t bc = {};
   bc.sclk_io_num = RD_QSPI_SCK;
   bc.data0_io_num = RD_QSPI_D0;
@@ -107,27 +110,40 @@ int width() { return RD_PANEL_W; }
 int height() { return RD_PANEL_H; }
 const char *name() { return "CO5300 AMOLED (QSPI)"; }
 
+// Several tasks may wait here (the desktop and an SD card user), so they watch the flag and
+// use the semaphore only as a wake-up.
 void sync() {
-  if (busy) {
-    xSemaphoreTake(done, pdMS_TO_TICKS(200));
-    busy = false;
-  }
+  uint32_t t0 = millis();
+  while (busy && millis() - t0 < 200) xSemaphoreTake(done, 1);
+  busy = false;
+}
+
+void lockBus() {
+  if (busMtx) xSemaphoreTakeRecursive(busMtx, portMAX_DELAY);
+  sync();
+}
+void unlockBus() {
+  if (busMtx) xSemaphoreGiveRecursive(busMtx);
 }
 
 void push(int x, int y, int w, int h, uint16_t *px) {
   // The panel expects big-endian RGB565: swap bytes while the previous strip is still sending
   int n = w * h;
   for (int i = 0; i < n; i++) px[i] = (px[i] >> 8) | (px[i] << 8);
-  sync();
+  // The bus lock is held only to start the transfer (it then runs on while the next strip is
+  // drawn), so an SD card user in another task gets the bus between two strips.
+  lockBus();
   busy = true;
   esp_lcd_panel_draw_bitmap(panel, x, y, x + w, y + h, px);
+  unlockBus();
 }
 
 void setBrightness(uint8_t pct) {
   if (pct > 100) pct = 100;
   uint8_t v = 10 + pct * 245 / 100;
-  sync();
+  lockBus();
   esp_lcd_panel_io_tx_param(io, (0x02 << 24) | (0x51 << 8), &v, 1);
+  unlockBus();
 }
 }  // namespace display
 

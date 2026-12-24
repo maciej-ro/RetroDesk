@@ -29,25 +29,29 @@ static NimBLEHIDDevice *hid = nullptr;
 static NimBLECharacteristic *kbIn = nullptr, *mediaIn = nullptr;
 static volatile int links = 0;
 static volatile uint32_t count = 0;
+static bool advertising = false;
 
 class ServerCB : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer *, NimBLEConnInfo &info) override {
     links = links + 1;
     Serial.printf("[kbd] host connected %s\n", info.getAddress().toString().c_str());
-    NimBLEDevice::startAdvertising();   // stay visible for a second computer / re-pairing
+    if (advertising) NimBLEDevice::startAdvertising();   // stay visible for re-pairing
   }
   void onDisconnect(NimBLEServer *, NimBLEConnInfo &, int reason) override {
     if (links > 0) links = links - 1;
     Serial.printf("[kbd] host disconnected (%d)\n", reason);
-    NimBLEDevice::startAdvertising();
+    if (advertising) NimBLEDevice::startAdvertising();
   }
   void onAuthenticationComplete(NimBLEConnInfo &info) override {
     Serial.printf("[kbd] paired: encrypted=%d bonded=%d\n", info.isEncrypted(), info.isBonded());
   }
 };
 
-bool begin() {
-  if (server) return true;
+// At start-up only: NimBLE resets its GATT table to add services, which fails (assert in
+// ble_svc_gap_init) once a connection or a scan is running – that was the StreamPad crash when
+// the Bluetooth mouse search was already active.
+void prepare() {
+  if (server) return;
   if (!NimBLEDevice::isInitialized()) {
     NimBLEDevice::init("RetroDesk");
     NimBLEDevice::setSecurityAuth(true, false, true);
@@ -64,18 +68,25 @@ bool begin() {
   hid->setHidInfo(0x00, 0x01);
   hid->setReportMap((uint8_t *)REPORT_MAP, sizeof(REPORT_MAP));
   hid->setBatteryLevel(100);
-  server->start();
+  server->advertiseOnDisconnect(false);
+  bool ok = server->start();
+  Serial.printf("[kbd] keyboard service %s\n", ok ? "ready" : "could not start");
+}
+
+bool begin() {
+  if (!server) return false;   // prepare() did not run at start-up
+  if (advertising) return true;
   NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
   adv->setAppearance(0x03C1);   // keyboard
   adv->addServiceUUID(hid->getHidService()->getUUID());
   adv->setName("RetroDesk");
   adv->enableScanResponse(true);
-  bool ok = adv->start();
-  Serial.printf("[kbd] keyboard service %s\n", ok ? "advertising" : "could not advertise");
-  return ok;
+  advertising = adv->start();
+  Serial.printf("[kbd] %s\n", advertising ? "advertising as a keyboard" : "could not advertise");
+  return advertising;
 }
 
-bool started() { return server != nullptr; }
+bool started() { return advertising; }
 bool connected() { return links > 0; }
 uint32_t sent() { return count; }
 

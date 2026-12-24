@@ -1,1 +1,1 @@
-{"version": "0.7.0", "notes": "Recorder, Wi-Fi Transfer, updates over Wi-Fi, StreamPad."}
+{"version": "0.7.1", "notes": "Fixes: Recorder / player restart (SD card and display on one bus), StreamPad crash when the Bluetooth mouse search is on."}

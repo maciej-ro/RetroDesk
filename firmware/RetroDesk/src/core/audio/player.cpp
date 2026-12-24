@@ -10,6 +10,7 @@
 #include "sound.h"
 #include "adpcm.h"
 #include "../system/platform.h"
+#include "../gfx/display.h"
 #include "../system/netio.h"
 #include "../../third_party/helix_mp3/mp3dec.h"
 #include <stdio.h>
@@ -177,7 +178,10 @@ static void publish(bool changed) {
 
 // ---- opening and closing ---------------------------------------------------------------------------
 static void closeAll() {
-  if (fp) fclose(fp);
+  if (fp) {
+    display::BusGuard bus;   // the SD card shares the display's bus on the C6
+    fclose(fp);
+  }
   fp = nullptr;
   if (conn) netio::close(conn);
   conn = nullptr;
@@ -335,6 +339,7 @@ static bool readWav(long fileSize) {
 
 static void openFile(const char *path) {
   closeAll();
+  display::BusGuard bus;
   resetCounters();
   kind_ = LOCAL;
   title[0] = artist[0] = album[0] = station[0] = error[0] = 0;
@@ -468,7 +473,11 @@ static void fill() {
       long left = audioStart + audioLen - ftell(fp);   // do not feed the ID3v1 tag to the decoder
       int want = cap - wr;
       if (left < want) want = left > 0 ? (int)left : 0;
-      int n = want ? (int)fread(buf + wr, 1, want, fp) : 0;
+      int n = 0;
+      if (want) {
+        display::BusGuard bus;
+        n = (int)fread(buf + wr, 1, want, fp);
+      }
       if (n <= 0) srcEnd = true;
       else wr += n;
     }
@@ -669,7 +678,10 @@ static void doSeek(float f) {
     int unit = wavFmt == 1 ? wavCh * 2 : wavBlock;
     off -= off % unit;
   }
-  fseek(fp, audioStart + off, SEEK_SET);
+  {
+    display::BusGuard bus;
+    fseek(fp, audioStart + off, SEEK_SET);
+  }
   rd = wr = 0;
   srcEnd = draining = false;
   snd::streamFlush();

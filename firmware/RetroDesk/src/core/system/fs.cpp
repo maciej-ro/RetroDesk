@@ -1,6 +1,7 @@
 // RetroDesk – file system helpers
 #include "fs.h"
 #include "platform.h"
+#include "../gfx/display.h"
 #include <dirent.h>
 #include <sys/stat.h>
 #include <stdio.h>
@@ -21,6 +22,7 @@ namespace fsx {
 const char *root() { return plat::fsRoot(); }
 
 bool list(const char *path, std::vector<Entry> &out) {
+  display::BusGuard bus;
   out.clear();
   DIR *d = opendir(path);
   if (!d) return false;
@@ -50,17 +52,26 @@ bool list(const char *path, std::vector<Entry> &out) {
 }
 
 bool isDir(const char *p) {
+  display::BusGuard bus;
   struct stat st;
   return stat(p, &st) == 0 && S_ISDIR(st.st_mode);
 }
 bool exists(const char *p) {
+  display::BusGuard bus;
   struct stat st;
   return stat(p, &st) == 0;
 }
-bool makeDir(const char *p) { return mkdir(p, 0777) == 0; }
-bool renameTo(const char *a, const char *b) { return !exists(b) && rename(a, b) == 0; }
+bool makeDir(const char *p) {
+  display::BusGuard bus;
+  return mkdir(p, 0777) == 0;
+}
+bool renameTo(const char *a, const char *b) {
+  display::BusGuard bus;
+  return !exists(b) && rename(a, b) == 0;
+}
 
 bool removeAll(const char *p) {
+  display::BusGuard bus;
   if (!isDir(p)) return unlink(p) == 0;
   std::vector<Entry> list_;
   DIR *d = opendir(p);
@@ -222,6 +233,7 @@ CopyJob::~CopyJob() {
 }
 
 bool space(uint64_t &total, uint64_t &freeBytes) {
+  display::BusGuard bus;
 #ifdef ARDUINO
   return esp_vfs_fat_info(root(), &total, &freeBytes) == ESP_OK;
 #else

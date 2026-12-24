@@ -3,6 +3,7 @@
 #ifdef ARDUINO
 #include "../../core/system/webpanel.h"
 #include "../../core/system/fs.h"
+#include "../../core/gfx/display.h"
 #include "../../core/system/net.h"
 #include "../../core/system/platform.h"
 #include "../../config/version.h"
@@ -107,10 +108,14 @@ static void hDownload() {
   if (!authed()) return;
   char p[200];
   if (!fullPath(srv->arg("path"), p, sizeof(p))) return srv->send(400, "text/plain", "Bad path");
-  FILE *f = fopen(p, "rb");
+  FILE *f;
+  struct stat sb = {};
+  {
+    display::BusGuard bus;   // the SD card shares the display's bus on the C6
+    f = fopen(p, "rb");
+    if (f) stat(p, &sb);
+  }
   if (!f) return srv->send(404, "text/plain", "Not found");
-  struct stat sb;
-  stat(p, &sb);
   plat::lock();
   snprintf(st.transfer, sizeof(st.transfer), "%s", fsx::baseName(p));
   st.done = 0;
@@ -123,12 +128,19 @@ static void hDownload() {
   srv->send(200, "application/octet-stream", "");
   uint8_t *b = (uint8_t *)malloc(4096);
   size_t n;
-  while (b && (n = fread(b, 1, 4096, f)) > 0) {
-    if (srv->client().write(b, n) != n) break;
+  for (;;) {
+    {
+      display::BusGuard bus;
+      n = b ? fread(b, 1, 4096, f) : 0;
+    }
+    if (n == 0 || srv->client().write(b, n) != n) break;
     st.done += n;
   }
   free(b);
-  fclose(f);
+  {
+    display::BusGuard bus;
+    fclose(f);
+  }
   note("Sent %s", fsx::baseName(p));
   st.transfer[0] = 0;
 }
@@ -162,12 +174,14 @@ static String upError;
 static void uploadData() {
   HTTPUpload &u = srv->upload();
   if (u.status == UPLOAD_FILE_START) {
+    upPath[0] = 0;
     upOk = srv->arg("code") == theCode;
     upError = upOk ? "" : "Wrong code";
     char dir[200];
     if (upOk && (!fullPath(srv->arg("path"), dir, sizeof(dir)) || u.filename.indexOf('/') >= 0 || u.filename.indexOf("..") >= 0)) upOk = false, upError = "Bad path";
     if (upOk) {
       fsx::join(upPath, sizeof(upPath), dir, u.filename.c_str());
+      display::BusGuard bus;
       upFile = fopen(upPath, "wb");
       if (!upFile) upOk = false, upError = "Cannot create the file (SD card?)";
     }
@@ -178,13 +192,19 @@ static void uploadData() {
     st.firmware = false;
     plat::unlock();
   } else if (u.status == UPLOAD_FILE_WRITE) {
-    if (upOk && fwrite(u.buf, 1, u.currentSize, upFile) != u.currentSize) upOk = false, upError = "The card is full";
+    if (upOk) {
+      display::BusGuard bus;
+      if (fwrite(u.buf, 1, u.currentSize, upFile) != u.currentSize) upOk = false, upError = "The card is full";
+    }
     st.done += u.currentSize;
   } else if (u.status == UPLOAD_FILE_END || u.status == UPLOAD_FILE_ABORTED) {
-    if (upFile) fclose(upFile);
-    upFile = nullptr;
-    if (u.status == UPLOAD_FILE_ABORTED) upOk = false, upError = "Upload interrupted";
-    if (!upOk && upPath[0]) remove(upPath);   // no half files
+    {
+      display::BusGuard bus;
+      if (upFile) fclose(upFile);
+      upFile = nullptr;
+      if (u.status == UPLOAD_FILE_ABORTED) upOk = false, upError = "Upload interrupted";
+      if (!upOk && upPath[0]) remove(upPath);   // no half files
+    }
     if (upOk) note("Received %s", u.filename.c_str());
     upPath[0] = 0;
     st.transfer[0] = 0;

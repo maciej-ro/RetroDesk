@@ -39,6 +39,8 @@ const char *name() { return "RM690B0 AMOLED (QSPI)"; }
 
 void push(int x, int y, int w, int h, uint16_t *px) { panel->draw16bitRGBBitmap(x, y, px, w, h); }
 void sync() {}
+void lockBus() {}   // the S3 board has the SD card on its own bus
+void unlockBus() {}
 
 void setBrightness(uint8_t pct) {
   if (pct > 100) pct = 100;

@@ -31,6 +31,8 @@ void push(int x, int y, int w, int h, uint16_t *px) {
 }
 void setBrightness(uint8_t) {}
 void sync() {}
+void lockBus() {}
+void unlockBus() {}
 }  // namespace display
 
 #include "../firmware/RetroDesk/src/core/audio/sound.h"
@@ -311,6 +313,7 @@ bool newer(const char *, const char *) { return false; }
 #include "../firmware/RetroDesk/src/core/system/blekbd.h"
 namespace blekbd {
 static uint32_t n = 0;
+void prepare() {}
 bool begin() { return true; }
 bool started() { return true; }
 bool connected() { return true; }
